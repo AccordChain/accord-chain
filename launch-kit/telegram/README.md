@@ -91,3 +91,18 @@ The bot code is **already built and tested (9/9 tests pass)**. It goes live the 
 | `test_airdrop.py` | Unit tests — no token, no network |
 | `requirements.txt` | `python-telegram-bot==21.6`, `python-dotenv==1.0.1` |
 | `.env.example` | All config placeholders — copy to `.env`, never commit a real `.env` |
+
+## Paid earn packs — after the free 1,100 ACRD max
+
+The bot can go live **even without the coin**: free claims are testnet ACRD, and paid packs buy a mainnet launch allocation.
+
+| Pack | Price | Launch allocation |
+|---|---|---|
+| Starter | $5 | 1,000 ACRD |
+| Plus | $10 | 2,500 ACRD |
+| Pro | $25 | 7,500 ACRD |
+| Max | $100 | 50,000 ACRD |
+
+Flow: `/buy <pack>` → bot shows the team's payment address (USDT BEP-20) → user pays → `/paid <pack> <tx_hash>` → bot verifies the tx hash (new, 0x + 64 hex, no double-credit) and credits the launch allocation. Commands: `/buy`, `/paid`, `/launch` (see your allocation).
+
+**Payment safety:** the bot never asks for a seed phrase or private key. No credit without a verified BSC transaction. Money collected goes into the launch fund (liquidity, listing, audit). If the coin does not launch within 90 days of payment, the user gets a full refund. Payment address comes from `PAYMENT_ADDRESS` in `.env` (David's MetaMask BEP-20 address, added at the end).

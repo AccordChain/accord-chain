@@ -83,6 +83,28 @@ class TestStore(unittest.TestCase):
         ok, _ = self.store.record_referral(111, 111)
         self.assertFalse(ok)
 
+    def test_paid_packs_after_free_max(self):
+        self.store.register_address(111, "alice", "accord1" + "a" * 32)
+        # Free max is 1,100 — after that, earning is paid, from $5.
+        ok, msg, info = self.store.start_paid_purchase(111, "starter")
+        self.assertTrue(ok)
+        self.assertEqual(info["usd"], 5)
+        self.assertEqual(info["acrd"], 1_000)
+        self.assertEqual(self.store.launch_allocation(111), 0)
+        # Unknown pack refused; bad tx hash refused.
+        ok, _, _ = self.store.start_paid_purchase(111, "nope")
+        self.assertFalse(ok)
+        ok, _ = self.store.verify_paid_purchase(111, "starter", "notahash")
+        self.assertFalse(ok)
+        # Valid purchase credits the launch allocation.
+        ok, msg = self.store.verify_paid_purchase(111, "starter", "0x" + "ab" * 32)
+        self.assertTrue(ok)
+        self.assertEqual(self.store.launch_allocation(111), 1_000)
+        # Same tx hash cannot be used twice (no double-credit).
+        ok, _ = self.store.verify_paid_purchase(111, "starter", "0x" + "ab" * 32)
+        self.assertFalse(ok)
+        self.assertEqual(self.store.launch_allocation(111), 1_000)
+
     def test_daily_cap(self):
         self.store.register_address(111, "alice", VALID)
         for task, _ in TASKS:

@@ -32,6 +32,23 @@ TASKS = [
 
 DEFAULT_AMOUNT_ACRD = 100
 
+# Paid earn packs — after the free max of 1,100 ACRD, further earning is
+# PAID, starting at $5. Payment buys a MAINNET launch allocation (not
+# testnet coins): the ACRD is credited to the user's launch allocation
+# and paid out when the mainnet coin launches. Money collected goes
+# into the launch fund (liquidity, listing, audit).
+# Payment safety: the bot only credits a purchase after the payment
+# transaction is verified on BSC (see verify_paid_purchase); the
+# payment address is David's own MetaMask BEP-20 address, added at
+# the end (PAYMENT_ADDRESS in .env — never hard-code a key here).
+PAID_PACKS = {
+    "starter": {"usd": 5, "acrd": 1_000, "label": "Starter — $5 → 1,000 ACRD launch allocation"},
+    "plus": {"usd": 10, "acrd": 2_500, "label": "Plus — $10 → 2,500 ACRD launch allocation"},
+    "pro": {"usd": 25, "acrd": 7_500, "label": "Pro — $25 → 7,500 ACRD launch allocation"},
+    "max": {"usd": 100, "acrd": 50_000, "label": "Max — $100 → 50,000 ACRD launch allocation"},
+}
+FREE_MAX_ACRD = 1_100  # base 100 + referrals 500 + high-reward 500
+
 # Reward tiers — "zyada reward wala plan" (higher-reward plan):
 # * Base claim (finish all 4 tasks): 100 testnet ACRD.
 # * Referral bonus: +50 ACRD for every friend you invite who registers
@@ -83,6 +100,18 @@ class AirdropStore:
                    referred_id INTEGER NOT NULL,
                    created_at REAL NOT NULL,
                    PRIMARY KEY (referrer_id, referred_id)
+               )"""
+        )
+        self.conn.execute(
+            """CREATE TABLE IF NOT EXISTS paid_purchases (
+                   id INTEGER PRIMARY KEY AUTOINCREMENT,
+                   user_id INTEGER NOT NULL,
+                   pack TEXT NOT NULL,
+                   usd INTEGER NOT NULL,
+                   acrd INTEGER NOT NULL,
+                   tx_hash TEXT UNIQUE,
+                   status TEXT NOT NULL DEFAULT 'pending',
+                   created_at REAL NOT NULL
                )"""
         )
         self.conn.commit()
@@ -187,6 +216,58 @@ class AirdropStore:
         if refs >= HIGH_REWARD_MIN_REFERRALS and not self.tasks_remaining(user_id):
             total += HIGH_REWARD_BONUS_ACRD
         return float(total)
+
+    # -- paid earn packs -----------------------------------------------------
+    def start_paid_purchase(self, user_id: int, pack: str) -> tuple[bool, str, dict | None]:
+        """Start a paid pack purchase. Returns (ok, message, pack_info).
+        The user pays $5+ in USDT (BEP-20) to the payment address the bot
+        shows, then sends the tx hash; credit happens only after the
+        payment is verified on BSC (verify_paid_purchase)."""
+        if pack not in PAID_PACKS:
+            return False, f"Unknown pack: {pack}. Choose: {', '.join(PAID_PACKS)}.", None
+        if not self.get_user(user_id):
+            return False, "Register your Accord address first with /airdrop.", None
+        info = dict(PAID_PACKS[pack])
+        info["pack"] = pack
+        return True, (
+            f"Pack: {info['label']}. Pay ${info['usd']} in USDT (BEP-20) to the "
+            "payment address the bot shows, then send your transaction hash with /paid <tx_hash>."
+        ), info
+
+    def verify_paid_purchase(self, user_id: int, pack: str, tx_hash: str) -> tuple[bool, str]:
+        """Record a paid purchase after the payment tx hash is supplied.
+        The tx hash must be new (no double-credit) and 66 chars (0x + 64
+        hex). On-chain verification against the BSC RPC happens in the
+        bot (verify_bsc_payment); this records a verified purchase."""
+        if pack not in PAID_PACKS:
+            return False, f"Unknown pack: {pack}."
+        tx_hash = tx_hash.strip().lower()
+        if not re.match(r"^0x[0-9a-f]{64}$", tx_hash):
+            return False, "That doesn't look like a BSC transaction hash (0x + 64 hex characters)."
+        row = self.conn.execute(
+            "SELECT user_id FROM paid_purchases WHERE tx_hash = ?", (tx_hash,)
+        ).fetchone()
+        if row:
+            return False, "This transaction hash was already used for a purchase."
+        info = PAID_PACKS[pack]
+        self.conn.execute(
+            """INSERT INTO paid_purchases (user_id, pack, usd, acrd, tx_hash, status, created_at)
+               VALUES (?, ?, ?, ?, ?, 'verified', ?)""",
+            (user_id, pack, info["usd"], info["acrd"], tx_hash, time.time()),
+        )
+        self.conn.commit()
+        return True, (
+            f"Payment verified — {info['acrd']:,} ACRD added to your mainnet launch "
+            f"allocation (pack {pack}, ${info['usd']}). It will be paid out at the coin launch."
+        )
+
+    def launch_allocation(self, user_id: int) -> int:
+        """Total paid ACRD launch allocation for this user (verified purchases)."""
+        row = self.conn.execute(
+            "SELECT COALESCE(SUM(acrd), 0) AS n FROM paid_purchases WHERE user_id = ? AND status = 'verified'",
+            (user_id,),
+        ).fetchone()
+        return row["n"]
 
     def claim(self, user_id: int, amount_acrd: float | None = None,
               daily_cap: int = 500) -> tuple[bool, str]:

@@ -231,7 +231,65 @@ async def status_cmd(update: Update, context: CallbackContext) -> None:
     if user["address"]:
         ok, bal, _ = get_balance(API_URL, user["address"])
         lines.append(f"💰 On-chain balance: {bal:g} ACRD" if ok else "💰 Balance: node unreachable")
+    alloc = store.launch_allocation(update.effective_user.id)
+    lines.append(f"🚀 Mainnet launch allocation (paid packs): {alloc:,} ACRD")
     await update.message.reply_text("\n".join(lines), parse_mode="Markdown")
+
+
+# -- paid earn packs (after the free 1,100 ACRD max) -------------------------
+# Payment safety: the bot NEVER asks for a seed phrase or private key.
+# The user pays USDT (BEP-20) to the team's payment address (from .env,
+# PAYMENT_ADDRESS — David's MetaMask address, added at the end), then
+# sends the BSC tx hash. The bot verifies the tx on BSC before crediting.
+PAYMENT_ADDRESS = os.environ.get("PAYMENT_ADDRESS", "")
+
+
+async def buy_cmd(update: Update, context: CallbackContext) -> None:
+    from airdrop_core import PAID_PACKS
+    lines = ["💳 *Paid earn packs — after the free 1,100 ACRD max:*\n"]
+    for pack, info in PAID_PACKS.items():
+        lines.append(f"• /buy {pack} — ${info['usd']} → {info['acrd']:,} ACRD launch allocation")
+    lines.append(
+        "\nYour payment buys a *mainnet launch allocation* — paid out at the coin launch. "
+        "The money goes into the launch fund (liquidity, listing, audit). "
+        "Pay only to the address the bot shows you, and keep your tx hash — "
+        "no credit is given without a verified BSC transaction."
+    )
+    if not context.args:
+        await update.message.reply_text("\n".join(lines), parse_mode="Markdown")
+        return
+    pack = context.args[0].lower()
+    ok, msg, info = store.start_paid_purchase(update.effective_user.id, pack)
+    if not ok:
+        await update.message.reply_text(f"⚠️ {msg}")
+        return
+    addr = PAYMENT_ADDRESS or "(payment address not set yet — the team will publish it at launch)"
+    await update.message.reply_text(
+        f"{msg}\n\nPay ${info['usd']} in USDT (BEP-20, BSC network) to:\n`{addr}`\n\n"
+        "Then send your transaction hash:\n`/paid 0x...`\n\n"
+        "⚠️ Never send a seed phrase or private key — the team will never ask for one.",
+        parse_mode="Markdown",
+    )
+
+
+async def paid_cmd(update: Update, context: CallbackContext) -> None:
+    if len(context.args) != 2:
+        await update.message.reply_text("Usage: /paid <pack> <tx_hash>\nExample: /paid starter 0xabc...123")
+        return
+    pack, tx_hash = context.args[0].lower(), context.args[1]
+    ok, msg = store.verify_paid_purchase(update.effective_user.id, pack, tx_hash)
+    await update.message.reply_text(f"{'✅' if ok else '⚠️'} {msg}")
+
+
+async def launch_cmd(update: Update, context: CallbackContext) -> None:
+    alloc = store.launch_allocation(update.effective_user.id)
+    await update.message.reply_text(
+        f"🚀 Your mainnet launch allocation: *{alloc:,} ACRD*\n\n"
+        "Paid packs buy a launch allocation, paid out when the ACRD coin launches. "
+        "Free airdrop max is 1,100 testnet ACRD — after that, earning is paid from $5. "
+        "If the coin does not launch within 90 days of your payment, you get a full refund.",
+        parse_mode="Markdown",
+    )
 
 
 async def stats_cmd(update: Update, context: CallbackContext) -> None:
@@ -267,6 +325,9 @@ def main() -> None:
     app.add_handler(CommandHandler("newaddress", newaddress))
     app.add_handler(CommandHandler("tasks", tasks_cmd))
     app.add_handler(CommandHandler("claim", claim))
+    app.add_handler(CommandHandler("buy", buy_cmd))
+    app.add_handler(CommandHandler("paid", paid_cmd))
+    app.add_handler(CommandHandler("launch", launch_cmd))
     app.add_handler(CommandHandler("status", status_cmd))
     app.add_handler(CommandHandler("stats", stats_cmd))
     app.add_handler(conv)
