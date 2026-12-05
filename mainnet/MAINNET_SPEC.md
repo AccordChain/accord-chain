@@ -252,3 +252,11 @@ own keys offline and submit only public keys.
 | Genesis | `accord-testnet-1`, demo companies | `accord-mainnet-1`, real allocations, no demo companies |
 | Code | Prototype | Original, from scratch |
 | Audit | None | None yet — required before real funds |
+
+## Validator rewards (v1.1)
+
+- Each block (index > 0) pays its producer **5 ACRD** by default (`block_reward_acrd` in genesis).
+- Paid from the genesis allocation labelled `"reserve"` (120M ACRD in v1) — total supply stays 1,000,000,000 ACRD, never inflated.
+- If the reserve is empty, the block is still valid and pays 0.
+- Earnings are tracked in state (`rewards` per validator) and reproduced on replay, so every node agrees on them. `/status` reports `block_reward_acrd` and `rewards_earned_acrd`.
+- Only genesis-listed validators can produce blocks (permissioned PoA). See RUN_NODE.md for how to run a node and earn.

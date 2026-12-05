@@ -47,6 +47,8 @@ type State struct {
 	Invoices map[string]Invoice      `json:"invoices"`
 	Expenses map[string]Expense      `json:"expenses"`
 	Payroll  map[string]PayrollBatch `json:"payroll"`
+	// Rewards tracks total block rewards earned per validator address.
+	Rewards map[string]uint64 `json:"rewards"`
 }
 
 func NewState() *State {
@@ -56,6 +58,7 @@ func NewState() *State {
 		Invoices: map[string]Invoice{},
 		Expenses: map[string]Expense{},
 		Payroll:  map[string]PayrollBatch{},
+		Rewards:  map[string]uint64{},
 	}
 }
 
@@ -75,6 +78,9 @@ func (s *State) Clone() *State {
 	}
 	for k, v := range s.Payroll {
 		c.Payroll[k] = v
+	}
+	for k, v := range s.Rewards {
+		c.Rewards[k] = v
 	}
 	return c
 }

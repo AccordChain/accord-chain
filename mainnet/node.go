@@ -178,6 +178,8 @@ func (n *Node) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			"chain_id": n.Chain.Genesis.ChainID, "height": n.Chain.Height(),
 			"validators": len(n.Chain.Validators), "mempool": len(n.Chain.Mempool),
 			"block_time_seconds": n.BlockTime.Seconds(), "validator": n.Address,
+			"block_reward_acrd": n.Chain.BlockReward / UnitPerACRD,
+			"rewards_earned_acrd": n.Chain.State.Rewards[n.Address] / UnitPerACRD,
 		})
 	case path == "/height" && r.Method == http.MethodGet:
 		n.mu.Lock()

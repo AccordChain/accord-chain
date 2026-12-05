@@ -240,6 +240,48 @@ func TestPayrollAndExpense(t *testing.T) {
 	}
 }
 
+func TestBlockReward(t *testing.T) {
+	g, keys, addrs := testGenesis(t)
+	// Add a reserve pool that funds validator rewards.
+	reservePriv, _, reserveAddr, err := GenerateKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = reservePriv
+	g.Allocations = append(g.Allocations, GenesisAllocation{Address: reserveAddr, Amount: 1_000_000, Label: "reserve"})
+	c := NewChain(g)
+	if c.RewardSource != reserveAddr {
+		t.Fatalf("reward source not reserve: %q", c.RewardSource)
+	}
+	// Produce 3 blocks, one per validator in round-robin turn order:
+	// block 1 -> v2, block 2 -> v3, block 3 -> v1.
+	for i, name := range []string{"v2", "v3", "v1"} {
+		b, err := c.ProduceBlock(keys[name], addrs[name])
+		if err != nil {
+			t.Fatalf("produce block %d: %v", i+1, err)
+		}
+		if b.Index != uint64(i+1) {
+			t.Fatalf("bad block index %d", b.Index)
+		}
+	}
+	reward := BlockRewardDefaultACRD * UnitPerACRD
+	for _, name := range []string{"v1", "v2", "v3"} {
+		if c.State.Balances[addrs[name]] != reward {
+			t.Fatalf("validator %s balance %d, want reward %d", name, c.State.Balances[addrs[name]], reward)
+		}
+		if c.State.Rewards[addrs[name]] != reward {
+			t.Fatalf("validator %s rewards %d, want %d", name, c.State.Rewards[addrs[name]], reward)
+		}
+	}
+	if c.State.Balances[reserveAddr] != (1_000_000-3*BlockRewardDefaultACRD)*UnitPerACRD {
+		t.Fatalf("reserve balance wrong: %d", c.State.Balances[reserveAddr])
+	}
+	// Replay must reproduce the exact same rewards.
+	if err := c.Validate(); err != nil {
+		t.Fatalf("chain with rewards failed validation: %v", err)
+	}
+}
+
 func TestChainValidationAndTamper(t *testing.T) {
 	g, keys, addrs := testGenesis(t)
 	c := NewChain(g)

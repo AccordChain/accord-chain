@@ -37,7 +37,18 @@ type Genesis struct {
 	Validators    []GenesisValidator  `json:"validators"`
 	BlockTimeSecs float64             `json:"block_time_seconds"`
 	Note          string              `json:"note"`
+	// BlockRewardACRD is paid to the validator that produces each
+	// block (index > 0), taken from the genesis allocation labelled
+	// "reserve" — so total supply never grows. 0 in genesis means
+	// the v1.1 default of 5 ACRD per block.
+	BlockRewardACRD uint64 `json:"block_reward_acrd"`
 }
+
+// BlockRewardDefaultACRD is the per-block validator reward when the
+// genesis does not set one. At 1s blocks and 3 validators taking
+// turns, each validator earns ~5 ACRD every 3 seconds while its
+// node is online and producing its turn's blocks.
+const BlockRewardDefaultACRD uint64 = 5
 
 // Block is one Accord block. Hash covers the canonical header plus
 // tx hashes; Signature is the validator's Ed25519 signature over Hash.
@@ -167,18 +178,47 @@ type Chain struct {
 	Mempool    []*Tx
 	txHashes   map[string]bool
 	Validators []GenesisValidator
+	// BlockReward is the per-block validator reward in base units.
+	BlockReward uint64
+	// RewardSource is the address the reward is paid from (the
+	// genesis allocation labelled "reserve"); "" means no reward.
+	RewardSource string
+}
+
+// applyBlockReward pays the block producer from the reserve pool.
+// It is deterministic and replayed by Validate, so every node
+// agrees on validator earnings. If the reserve is empty or too
+// small, the block is still valid — the producer simply earns 0.
+func (c *Chain) applyBlockReward(s *State, b *Block) {
+	if b.Index == 0 || c.RewardSource == "" || c.BlockReward == 0 {
+		return
+	}
+	if s.Balances[c.RewardSource] < c.BlockReward {
+		return
+	}
+	s.Balances[c.RewardSource] -= c.BlockReward
+	s.Balances[b.Validator] += c.BlockReward
+	s.Rewards[b.Validator] += c.BlockReward
 }
 
 func NewChain(g *Genesis) *Chain {
+	reward := g.BlockRewardACRD
+	if reward == 0 {
+		reward = BlockRewardDefaultACRD
+	}
 	c := &Chain{
-		Genesis:    g,
-		State:      NewState(),
-		Mempool:    []*Tx{},
-		txHashes:   map[string]bool{},
-		Validators: g.Validators,
+		Genesis:     g,
+		State:       NewState(),
+		Mempool:     []*Tx{},
+		txHashes:    map[string]bool{},
+		Validators:  g.Validators,
+		BlockReward: reward * UnitPerACRD,
 	}
 	for _, a := range g.Allocations {
 		c.State.Balances[a.Address] += a.Amount * UnitPerACRD
+		if a.Label == "reserve" {
+			c.RewardSource = a.Address
+		}
 	}
 	// Genesis block is deterministic (timestamp 0) so that a node
 	// restarting and replaying chain.jsonl reproduces the exact
@@ -280,6 +320,7 @@ func (c *Chain) ApplyBlock(b *Block) error {
 			return fmt.Errorf("block %d tx %s: %w", b.Index, t.Hash, err)
 		}
 	}
+	c.applyBlockReward(next, b)
 	c.State = next
 	c.Blocks = append(c.Blocks, b)
 	for _, t := range b.Txs {
@@ -340,6 +381,7 @@ func (c *Chain) Validate() error {
 				return fmt.Errorf("block %d replay tx %s: %w", b.Index, t.Hash, err)
 			}
 		}
+		c.applyBlockReward(fresh.State, b)
 		fresh.Blocks = append(fresh.Blocks, b)
 	}
 	// Replay state must equal live state (balances, nonces, invoices).
@@ -352,8 +394,13 @@ func (c *Chain) Validate() error {
 func statesEqual(a, b *State) bool {
 	if len(a.Balances) != len(b.Balances) || len(a.Nonces) != len(b.Nonces) ||
 		len(a.Invoices) != len(b.Invoices) || len(a.Expenses) != len(b.Expenses) ||
-		len(a.Payroll) != len(b.Payroll) {
+		len(a.Payroll) != len(b.Payroll) || len(a.Rewards) != len(b.Rewards) {
 		return false
+	}
+	for k, v := range a.Rewards {
+		if b.Rewards[k] != v {
+			return false
+		}
 	}
 	for k, v := range a.Balances {
 		if b.Balances[k] != v {
