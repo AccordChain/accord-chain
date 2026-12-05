@@ -1,0 +1,1700 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>Accord Wallet — ACRD for Accord Chain</title>
+    <meta name="description" content="Accord Wallet: create or import an Accord Chain (ACRD) wallet, sign transfers, invoices, payroll and expenses in your browser, and send them to your Accord mainnet node." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <style>
+      :root{
+        --bg:#060f1e; --bg2:#081426; --panel:#0c1c34; --panel2:#0a1729;
+        --line:#1c3355; --line-soft:#152a47;
+        --text:#dbe6f4; --muted:#8ba3c2; --faint:#5f7899;
+        --accent:#2fbf9a; --accent-deep:#0e7a63; --mint:#a5eeda;
+        --amber:#e8b64c; --amber-bg:#2a2110; --amber-line:#5c4a1e;
+        --red:#e0655f; --red-bg:#2c1414; --red-line:#5f2a28;
+        --ok:#3ecf8e;
+        --radius:14px;
+        --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+        --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+        --display:"Sora",var(--sans);
+      }
+      *{box-sizing:border-box}
+      html{-webkit-text-size-adjust:100%}
+      body{
+        margin:0; background:var(--bg); color:var(--text); font-family:var(--sans);
+        font-size:16px; line-height:1.55;
+        background-image:radial-gradient(1100px 480px at 85% -10%, rgba(14,122,99,.20), transparent 60%),
+                         radial-gradient(900px 500px at -10% 0%, rgba(28,66,120,.35), transparent 55%);
+        background-attachment:fixed;
+      }
+      button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]),textarea{ min-height:2.75rem; }
+      a{color:var(--mint)}
+      .wrap{max-width:1060px;margin:0 auto;padding:20px 16px 56px}
+
+      /* header */
+      .topbar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin:6px 0 18px}
+      .brand h1{font-family:var(--display);font-size:clamp(26px,4.5vw,36px);margin:0;letter-spacing:.2px;font-weight:700}
+      .brand h1 .thin{color:var(--accent)}
+      .brand p{margin:4px 0 0;color:var(--muted);font-size:14px}
+      .pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);
+        border-radius:999px;padding:8px 14px;font-size:13px;color:var(--muted);min-height:2.75rem}
+      .pill .dot{width:9px;height:9px;border-radius:50%;background:var(--faint);flex:none}
+      .pill.on{color:var(--mint);border-color:var(--accent-deep)}
+      .pill.on .dot{background:var(--ok);box-shadow:0 0 8px rgba(62,207,142,.8)}
+      .pill.demo{color:var(--amber);border-color:var(--amber-line)}
+      .pill.demo .dot{background:var(--amber)}
+      .pill.bad .dot{background:var(--red)}
+
+      /* demo banner */
+      .demo-banner{display:none;border:1px solid var(--amber-line);background:var(--amber-bg);color:#f3d9a0;
+        border-radius:var(--radius);padding:14px 16px;margin:0 0 16px;font-size:14.5px}
+      .demo-banner.show{display:block}
+      .demo-banner strong{color:var(--amber)}
+      .demo-banner button{margin-left:10px}
+
+      /* layout */
+      .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+      .span2{grid-column:1/-1}
+      @media (max-width:820px){ .grid{grid-template-columns:1fr} }
+
+      .card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);
+        border-radius:var(--radius);padding:20px}
+      .card h2{font-family:var(--display);font-size:17px;margin:0 0 4px;font-weight:600}
+      .card .sub{color:var(--muted);font-size:13.5px;margin:0 0 14px}
+      .card h3{font-size:13px;text-transform:uppercase;letter-spacing:.09em;color:var(--faint);margin:18px 0 8px;font-weight:600}
+
+      label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px;font-weight:500}
+      label:first-of-type{margin-top:0}
+      input[type="text"],input[type="url"],input[type="number"],textarea,select{
+        width:100%;background:#071222;border:1px solid var(--line);border-radius:9px;color:var(--text);
+        padding:10px 12px;font-size:15px;font-family:inherit;outline:none}
+      textarea{font-family:var(--mono);font-size:13px;resize:vertical;min-height:64px}
+      input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(47,191,154,.18)}
+      input::placeholder,textarea::placeholder{color:var(--faint)}
+      .mono{font-family:var(--mono);font-size:13px;word-break:break-all}
+      .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+      .row > *{flex:0 1 auto}
+      .grow{flex:1 1 180px !important}
+
+      button{cursor:pointer;border-radius:9px;border:1px solid var(--line);background:#12263f;color:var(--text);
+        font-size:14.5px;font-weight:600;padding:10px 18px;font-family:inherit;transition:background .15s,border-color .15s}
+      button:hover{background:#173357}
+      button:disabled{opacity:.45;cursor:not-allowed}
+      button.primary{background:var(--accent-deep);border-color:#129a7d;color:#eafff8}
+      button.primary:hover{background:#0f8a6e}
+      button.ghost{background:transparent}
+      button.danger{background:transparent;border-color:var(--red-line);color:#f0a19c}
+      button.danger:hover{background:var(--red-bg)}
+      button.small{padding:6px 12px;font-size:13px;min-height:2.25rem}
+      .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+
+      /* balance */
+      .balance{font-family:var(--display);font-size:clamp(30px,6vw,40px);font-weight:700;margin:2px 0 0;line-height:1.1}
+      .balance small{font-size:16px;color:var(--accent);font-weight:600}
+      .kv{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px dashed var(--line-soft);font-size:13.5px}
+      .kv:last-child{border-bottom:none}
+      .kv .k{color:var(--faint)}
+      .kv .v{font-family:var(--mono);font-size:12.5px;text-align:right;word-break:break-all}
+      .addrbox{display:flex;gap:8px;align-items:flex-start;background:#071222;border:1px solid var(--line-soft);
+        border-radius:9px;padding:10px 12px;margin-top:6px}
+      .addrbox .mono{flex:1}
+
+      /* warnings */
+      .warn{border:1px solid var(--amber-line);background:var(--amber-bg);border-radius:10px;padding:13px 15px;font-size:14px;color:#f3d9a0;margin-top:14px}
+      .warn strong{color:var(--amber)}
+      .err{display:none;border:1px solid var(--red-line);background:var(--red-bg);color:#f3b3ae;border-radius:10px;
+        padding:11px 14px;font-size:14px;margin-top:12px;word-break:break-word}
+      .err.show{display:block}
+      .okmsg{display:none;border:1px solid var(--accent-deep);background:rgba(14,122,99,.16);color:var(--mint);
+        border-radius:10px;padding:11px 14px;font-size:14px;margin-top:12px;word-break:break-word}
+      .okmsg.show{display:block}
+      .note{font-size:13px;color:var(--faint);margin-top:10px}
+
+      /* segmented import + tabs */
+      .seg{display:flex;gap:6px;background:#071222;border:1px solid var(--line-soft);border-radius:10px;padding:4px;margin-bottom:12px}
+      .seg button{flex:1;background:transparent;border:none;color:var(--muted);min-height:2.5rem}
+      .seg button.active{background:#173357;color:var(--text)}
+      .tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:16px}
+      .tabs button{background:transparent;border:none;border-bottom:2px solid transparent;border-radius:0;color:var(--muted);
+        padding:10px 12px;font-size:14px;min-height:2.75rem}
+      .tabs button.active{color:var(--mint);border-bottom-color:var(--accent)}
+      .tabpane{display:none}
+      .tabpane.active{display:block}
+
+      /* lists */
+      .list{display:flex;flex-direction:column;gap:10px}
+      .item{border:1px solid var(--line-soft);border-radius:10px;padding:12px 14px;background:rgba(7,18,34,.5)}
+      .item .head{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+      .item .title{font-weight:600;font-size:14.5px}
+      .item .meta{font-size:12.5px;color:var(--muted);font-family:var(--mono);word-break:break-all;margin-top:3px}
+      .chip{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+        border-radius:999px;padding:3px 10px;border:1px solid var(--line);color:var(--muted)}
+      .chip.pending{color:var(--amber);border-color:var(--amber-line)}
+      .chip.paid,.chip.confirmed{color:var(--mint);border-color:var(--accent-deep)}
+      .chip.reconciled{color:#9ecbff;border-color:#2c4f7c}
+      .chip.failed{color:#f0a19c;border-color:var(--red-line)}
+      .empty{color:var(--faint);font-size:14px;border:1px dashed var(--line-soft);border-radius:10px;padding:16px;text-align:center}
+      .amt{font-family:var(--mono);font-weight:500}
+
+      .payroll-row{display:grid;grid-template-columns:1fr 130px 42px;gap:8px;margin-bottom:8px;align-items:end}
+      @media (max-width:520px){ .payroll-row{grid-template-columns:1fr 110px 42px} }
+      .total-line{display:flex;justify-content:space-between;font-size:14px;color:var(--muted);margin-top:6px}
+      .total-line .amt{color:var(--text)}
+
+      footer{margin-top:28px;color:var(--faint);font-size:13px;text-align:center;line-height:1.7}
+      .spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(165,238,218,.3);border-top-color:var(--mint);
+        border-radius:50%;vertical-align:-2px;margin-right:7px;animation:rot .7s linear infinite}
+      @keyframes rot{to{transform:rotate(360deg)}}
+      /* network switch */
+      .netswitch{display:flex;gap:6px;background:#071222;border:1px solid var(--line);border-radius:12px;padding:5px;margin:0 0 16px}
+      .netswitch button{flex:1;background:transparent;border:none;color:var(--muted);border-radius:8px;font-size:15px;padding:10px 8px}
+      .netswitch button.active{background:#173357;color:var(--text)}
+      .netswitch button .netsub{display:block;font-size:11.5px;font-weight:500;color:var(--faint);margin-top:1px}
+      .netswitch button.active .netsub{color:var(--muted)}
+      .balrow{display:flex;gap:24px;flex-wrap:wrap}
+      .balrow .balance{font-size:clamp(24px,4.5vw,32px)}
+      select{background:#071222}
+      @media (prefers-reduced-motion: reduce){ .spin{animation:none} *{transition:none !important} }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="topbar">
+        <div class="brand">
+          <h1>Accord <span class="thin">Wallet</span></h1>
+          <p>One wallet, two networks — Accord Chain (Ed25519) and BNB Smart Chain (EVM, MetaMask-style 0x keys)</p>
+        </div>
+        <div class="pill" id="netPill"><span class="dot"></span><span id="netPillText">Node: not checked yet</span></div>
+      </header>
+
+      <div class="netswitch" role="tablist" aria-label="Network">
+        <button type="button" id="netAccordBtn" class="active">Accord Chain<span class="netsub">Ed25519 · accord1… addresses</span></button>
+        <button type="button" id="netEvmBtn">BNB Smart Chain (EVM)<span class="netsub">secp256k1 · 0x… addresses · MetaMask-style</span></button>
+      </div>
+
+      <div id="accordMode">
+      <div class="demo-banner" id="demoBanner" role="status">
+        <strong>Demo mode — simulation only.</strong> Everything on this page right now runs inside your browser.
+        Demo ACRD is play money: it is <strong>not real ACRD</strong>, has no value, and nothing is sent to any blockchain.
+        <button class="small" id="exitDemoBtn" type="button">Exit demo mode</button>
+      </div>
+
+      <div class="grid">
+        <!-- ============ WALLET ============ -->
+        <section class="card" id="walletCard" aria-label="Wallet">
+          <h2>Your wallet</h2>
+          <p class="sub">Keys are generated and used only in this browser. Your private key is never sent anywhere.</p>
+
+          <!-- no wallet -->
+          <div id="noWallet">
+            <div class="seg" role="tablist" aria-label="Wallet setup">
+              <button type="button" id="segCreate" class="active">Create new</button>
+              <button type="button" id="segImport">Import</button>
+            </div>
+
+            <div id="paneCreate">
+              <p class="sub" style="margin-bottom:0">Generate a fresh Ed25519 keypair — the same key format the Accord node uses. You will get a key file to download and keep safe.</p>
+              <div class="btnrow">
+                <button type="button" class="primary" id="createBtn">Create wallet</button>
+              </div>
+            </div>
+
+            <div id="paneImport" style="display:none">
+              <label for="importText">Paste your seed hex (64 characters) or a full key file (JSON)</label>
+              <textarea id="importText" placeholder="e.g. 9f2c…  or  {&quot;private_key_hex&quot;: &quot;…&quot;, …}" autocomplete="off" spellcheck="false"></textarea>
+              <div class="btnrow">
+                <button type="button" class="primary" id="importBtn">Import from text</button>
+                <button type="button" id="importFileBtn">Upload key file…</button>
+                <input type="file" id="importFile" accept=".json,application/json" hidden />
+              </div>
+            </div>
+            <div class="err" id="setupErr"></div>
+
+            <!-- backup panel, shown right after create -->
+            <div id="backupPanel" style="display:none">
+              <div class="warn">
+                <strong>Back up your key — this is the only copy.</strong><br />
+                Anyone with this seed controls your ACRD, and there is no recovery if you lose it.
+                Download the key file and store it somewhere safe and offline. Never share it with anyone.
+              </div>
+              <h3>Your seed (private key)</h3>
+              <div class="addrbox"><span class="mono" id="seedOut"></span>
+                <button type="button" class="small" id="copySeedBtn">Copy</button></div>
+              <div class="btnrow">
+                <button type="button" class="primary" id="downloadKeyBtn2">Download key file</button>
+                <button type="button" id="backupDoneBtn">I have backed it up</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- wallet loaded -->
+          <div id="walletView" style="display:none">
+            <div class="balance"><span id="balOut">0</span> <small>ACRD</small></div>
+            <p class="sub" id="balSub" style="margin-top:2px">Balance</p>
+            <h3>Address</h3>
+            <div class="addrbox"><span class="mono" id="addrOut"></span>
+              <button type="button" class="small" id="copyAddrBtn">Copy</button></div>
+            <div class="kv"><span class="k">Public key</span><span class="v" id="pubOut"></span></div>
+            <div class="kv"><span class="k">Nonce</span><span class="v" id="nonceOut">–</span></div>
+            <div class="kv"><span class="k">Source</span><span class="v" id="balSource">–</span></div>
+            <div class="btnrow">
+              <button type="button" id="refreshBalBtn">Refresh balance</button>
+              <button type="button" id="downloadKeyBtn">Download key file</button>
+              <button type="button" class="danger" id="lockBtn">Lock wallet</button>
+            </div>
+            <div class="err" id="walletErr"></div>
+          </div>
+        </section>
+
+        <!-- ============ NODE ============ -->
+        <section class="card" aria-label="Node connection">
+          <h2>Node connection</h2>
+          <p class="sub">The wallet talks to an Accord node over its HTTP API. The default is a node running on this computer.</p>
+          <label for="nodeUrl">Node URL</label>
+          <div class="row">
+            <input type="url" id="nodeUrl" class="grow" value="http://127.0.0.1:8001" spellcheck="false" autocomplete="off" />
+            <button type="button" class="primary" id="checkNodeBtn">Check connection</button>
+          </div>
+          <div id="nodeInfo" style="margin-top:12px">
+            <div class="kv"><span class="k">Status</span><span class="v" id="nodeStatus">Not checked</span></div>
+            <div class="kv"><span class="k">Chain ID</span><span class="v" id="nodeChain">–</span></div>
+            <div class="kv"><span class="k">Block height</span><span class="v" id="nodeHeight">–</span></div>
+            <div class="kv"><span class="k">Validators</span><span class="v" id="nodeVals">–</span></div>
+          </div>
+          <div class="err" id="nodeErr"></div>
+          <div id="demoOffer" style="display:none">
+            <p class="note">No node is reachable at that address. You can still try every wallet action in the in-browser demo — clearly labelled, with play-money ACRD.</p>
+            <div class="btnrow"><button type="button" id="enterDemoBtn">Try demo mode</button></div>
+          </div>
+        </section>
+
+        <!-- ============ ACTIONS ============ -->
+        <section class="card span2" aria-label="Send and manage">
+          <h2>Send &amp; manage</h2>
+          <p class="sub">Every action is a real Accord transaction, signed locally with your key before it is sent. Fee is always 0 ACRD on mainnet v1.</p>
+          <div class="tabs" role="tablist" aria-label="Transaction type">
+            <button type="button" class="tab active" data-tab="transfer">Transfer</button>
+            <button type="button" class="tab" data-tab="invoice">Create invoice</button>
+            <button type="button" class="tab" data-tab="pay">Pay invoice</button>
+            <button type="button" class="tab" data-tab="reconcile">Reconcile</button>
+            <button type="button" class="tab" data-tab="payroll">Payroll</button>
+            <button type="button" class="tab" data-tab="expense">Expense</button>
+          </div>
+
+          <div class="tabpane active" id="pane-transfer">
+            <label for="txTo">Recipient address</label>
+            <input type="text" id="txTo" placeholder="accord1…" spellcheck="false" autocomplete="off" />
+            <label for="txAmount">Amount (ACRD)</label>
+            <input type="text" id="txAmount" inputmode="decimal" placeholder="0.00" autocomplete="off" />
+            <label for="txMemo">Memo (optional)</label>
+            <input type="text" id="txMemo" placeholder="What is this payment for?" autocomplete="off" />
+            <div class="btnrow"><button type="button" class="primary send-btn" data-send="payment">Sign &amp; send transfer</button></div>
+          </div>
+
+          <div class="tabpane" id="pane-invoice">
+            <label for="invId">Invoice ID</label>
+            <input type="text" id="invId" spellcheck="false" autocomplete="off" />
+            <label for="invTo">Payer address (who must pay you)</label>
+            <input type="text" id="invTo" placeholder="accord1…" spellcheck="false" autocomplete="off" />
+            <label for="invAmount">Amount (ACRD)</label>
+            <input type="text" id="invAmount" inputmode="decimal" placeholder="0.00" autocomplete="off" />
+            <label for="invMemo">Memo (optional)</label>
+            <input type="text" id="invMemo" placeholder="e.g. Consulting — December" autocomplete="off" />
+            <div class="btnrow"><button type="button" class="primary send-btn" data-send="create_invoice">Sign &amp; create invoice</button></div>
+          </div>
+
+          <div class="tabpane" id="pane-pay">
+            <label for="payId">Invoice ID</label>
+            <input type="text" id="payId" spellcheck="false" autocomplete="off" placeholder="Pick from your invoices below, or type the ID" />
+            <label for="payAmount">Amount (ACRD) — must match the invoice exactly</label>
+            <input type="text" id="payAmount" inputmode="decimal" placeholder="0.00" autocomplete="off" />
+            <div class="btnrow"><button type="button" class="primary send-btn" data-send="pay_invoice">Sign &amp; pay invoice</button></div>
+          </div>
+
+          <div class="tabpane" id="pane-reconcile">
+            <label for="recId">Invoice ID (optional)</label>
+            <input type="text" id="recId" spellcheck="false" autocomplete="off" placeholder="Leave blank to reconcile all your paid invoices" />
+            <p class="note">Reconciling marks a paid invoice as reconciled on-chain — the final step of the invoice → pay → reconcile trail.</p>
+            <div class="btnrow"><button type="button" class="primary send-btn" data-send="reconcile">Sign &amp; reconcile</button></div>
+          </div>
+
+          <div class="tabpane" id="pane-payroll">
+            <label for="payrollId">Payroll batch ID</label>
+            <input type="text" id="payrollId" spellcheck="false" autocomplete="off" />
+            <label>Recipients</label>
+            <div id="payrollRows"></div>
+            <div class="row" style="margin-top:4px">
+              <button type="button" class="small" id="addPayrollRowBtn">+ Add recipient</button>
+            </div>
+            <div class="total-line"><span>Total</span><span class="amt" id="payrollTotal">0 ACRD</span></div>
+            <label for="payrollMemo">Memo (optional)</label>
+            <input type="text" id="payrollMemo" placeholder="e.g. December salaries" autocomplete="off" />
+            <div class="btnrow"><button type="button" class="primary send-btn" data-send="payroll_batch">Sign &amp; send payroll</button></div>
+          </div>
+
+          <div class="tabpane" id="pane-expense">
+            <label for="expId">Expense ID</label>
+            <input type="text" id="expId" spellcheck="false" autocomplete="off" />
+            <label for="expAmount">Amount (ACRD)</label>
+            <input type="text" id="expAmount" inputmode="decimal" placeholder="0.00" autocomplete="off" />
+            <label for="expMemo">Memo (optional)</label>
+            <input type="text" id="expMemo" placeholder="e.g. Travel — client visit" autocomplete="off" />
+            <div class="btnrow"><button type="button" class="primary send-btn" data-send="submit_expense">Sign &amp; submit expense</button></div>
+          </div>
+
+          <div class="err" id="sendErr"></div>
+          <div class="okmsg" id="sendOk"></div>
+        </section>
+
+        <!-- ============ INVOICES ============ -->
+        <section class="card" aria-label="Invoices">
+          <h2>Your invoices</h2>
+          <p class="sub">Invoices you issued or owe, read from the node (or the demo ledger). Use the buttons to pay or reconcile in one click.</p>
+          <div class="list" id="invoiceList"><div class="empty">Load a wallet to see invoices.</div></div>
+          <div class="btnrow"><button type="button" class="small" id="refreshInvBtn">Refresh invoices</button></div>
+        </section>
+
+        <!-- ============ ACTIVITY ============ -->
+        <section class="card" aria-label="Activity">
+          <h2>Activity</h2>
+          <p class="sub">Transactions you have signed in this session, with their on-chain result.</p>
+          <div class="list" id="activityList"><div class="empty">Nothing sent yet this session.</div></div>
+        </section>
+      </div>
+      </div><!-- /accordMode -->
+
+      <!-- ================= EVM / BSC MODE ================= -->
+      <div id="evmMode" style="display:none">
+        <div class="grid">
+          <!-- EVM WALLET -->
+          <section class="card" aria-label="EVM wallet">
+            <h2>Your EVM wallet</h2>
+            <p class="sub">A real secp256k1 wallet, generated in this browser — the same key and 0x address format as MetaMask. Your private key never leaves this page and is never sent anywhere.</p>
+
+            <div id="evmNoWallet">
+              <div class="seg" role="tablist" aria-label="EVM wallet setup">
+                <button type="button" id="evmSegCreate" class="active">Create new</button>
+                <button type="button" id="evmSegImport">Import</button>
+              </div>
+              <div id="evmPaneCreate">
+                <p class="sub" style="margin-bottom:0">Generate a fresh secp256k1 keypair. You will get a private key to back up — it works in MetaMask too (Import account).</p>
+                <div class="btnrow"><button type="button" class="primary" id="evmCreateBtn">Create EVM wallet</button></div>
+              </div>
+              <div id="evmPaneImport" style="display:none">
+                <label for="evmImportText">Paste your EVM private key (64 hex characters, with or without 0x)</label>
+                <textarea id="evmImportText" placeholder="0x…" autocomplete="off" spellcheck="false"></textarea>
+                <div class="btnrow"><button type="button" class="primary" id="evmImportBtn">Import key</button></div>
+              </div>
+              <div class="err" id="evmSetupErr"></div>
+              <div id="evmBackupPanel" style="display:none">
+                <div class="warn">
+                  <strong>Back up your private key — this is the only copy.</strong><br />
+                  Anyone with this key controls your BNB and ACRD on BSC, and there is no recovery if you lose it. Store it somewhere safe and offline. Never share it with anyone.
+                </div>
+                <h3>Your private key</h3>
+                <div class="addrbox"><span class="mono" id="evmPrivOut"></span>
+                  <button type="button" class="small" id="evmCopyPrivBtn">Copy</button></div>
+                <div class="btnrow">
+                  <button type="button" class="primary" id="evmDownloadKeyBtn2">Download key file</button>
+                  <button type="button" id="evmBackupDoneBtn">I have backed it up</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="evmWalletView" style="display:none">
+              <div class="balrow">
+                <div>
+                  <div class="balance"><span id="evmBnbBal">–</span> <small>BNB</small></div>
+                  <p class="sub" style="margin-top:2px">Gas balance, live from the BSC RPC</p>
+                </div>
+                <div>
+                  <div class="balance"><span id="evmAcrdBal">–</span> <small>ACRD</small></div>
+                  <p class="sub" style="margin-top:2px">BEP-20 balance (eth_call balanceOf)</p>
+                </div>
+              </div>
+              <h3>Address</h3>
+              <div class="addrbox"><span class="mono" id="evmAddrOut"></span>
+                <button type="button" class="small" id="evmCopyAddrBtn">Copy</button></div>
+              <div class="kv"><span class="k">Network</span><span class="v" id="evmNetName">–</span></div>
+              <div class="kv"><span class="k">ACRD contract</span><span class="v" id="evmContractState">–</span></div>
+              <div class="btnrow">
+                <button type="button" id="evmRefreshBtn">Refresh balances</button>
+                <button type="button" id="evmDownloadKeyBtn">Download key file</button>
+                <button type="button" class="danger" id="evmLockBtn">Lock wallet</button>
+              </div>
+              <div class="err" id="evmWalletErr"></div>
+            </div>
+          </section>
+
+          <!-- BSC NETWORK + CONTRACT -->
+          <section class="card" aria-label="BSC network and ACRD contract">
+            <h2>BSC network &amp; ACRD contract</h2>
+            <p class="sub">Balances and transactions go through the public BSC RPC — real on-chain data, nothing simulated. Testnet uses free tBNB; mainnet uses real BNB.</p>
+            <label for="evmNetSelect">Network</label>
+            <select id="evmNetSelect">
+              <option value="testnet" selected>BSC Testnet — chain 97 (free tBNB from the faucet)</option>
+              <option value="mainnet">BSC Mainnet — chain 56 (real BNB, real funds)</option>
+            </select>
+            <div class="kv" style="margin-top:10px"><span class="k">RPC</span><span class="v" id="evmRpcOut">–</span></div>
+            <div class="kv"><span class="k">RPC status</span><span class="v" id="evmRpcStatus">Not checked</span></div>
+            <div class="kv"><span class="k">Latest block</span><span class="v" id="evmBlockOut">–</span></div>
+            <label for="evmContractInput">ACRD BEP-20 contract address</label>
+            <input type="text" id="evmContractInput" placeholder="contract not deployed yet — paste the deployed BEP-20 contract address here" spellcheck="false" autocomplete="off" />
+            <div class="btnrow">
+              <button type="button" class="primary" id="evmCheckContractBtn">Check contract &amp; balances</button>
+            </div>
+            <div class="warn" id="evmContractWarn" style="display:none">
+              <strong>Contract not deployed yet.</strong> There is no contract code at that address on this network, so the ACRD balance is genuinely 0 and transfers are disabled — this wallet will never fake a balance or a transaction.
+              Follow the <a href="https://github.com/AccordChain/accord-chain" target="_blank" rel="noopener">ACRD deploy guide</a> to deploy the BEP-20 contract, then paste its address above.
+            </div>
+            <div class="err" id="evmNetErr"></div>
+            <p class="note" id="evmFaucetNote">Need testnet gas? Get free tBNB from the <a href="https://testnet.bnbchain.org/faucet-smart" target="_blank" rel="noopener">BNB Smart Chain testnet faucet</a>, then refresh balances.</p>
+          </section>
+
+          <!-- SEND ACRD -->
+          <section class="card span2" aria-label="Send ACRD on BSC">
+            <h2>Send ACRD (BEP-20)</h2>
+            <p class="sub">A real signed EVM transaction, broadcast to the BSC RPC you picked above. You pay the gas in BNB. Nothing is sent until the ACRD contract is deployed and set above.</p>
+            <label for="evmTxTo">Recipient address (0x…)</label>
+            <input type="text" id="evmTxTo" placeholder="0x…" spellcheck="false" autocomplete="off" />
+            <label for="evmTxAmount">Amount (ACRD)</label>
+            <input type="text" id="evmTxAmount" inputmode="decimal" placeholder="0.00" autocomplete="off" />
+            <div class="btnrow"><button type="button" class="primary" id="evmSendBtn">Sign &amp; send ACRD</button></div>
+            <div class="err" id="evmSendErr"></div>
+            <div class="okmsg" id="evmSendOk"></div>
+          </section>
+
+          <!-- EVM ACTIVITY -->
+          <section class="card span2" aria-label="EVM activity">
+            <h2>BSC activity</h2>
+            <p class="sub">Transactions you broadcast in this session, with their live on-chain status from the BSC RPC.</p>
+            <div class="list" id="evmActivityList"><div class="empty">Nothing sent yet this session.</div></div>
+          </section>
+        </div>
+      </div>
+
+      <footer>
+        Signing happens entirely in your browser — Ed25519 for Accord Chain, secp256k1 for BSC. Keys are never sent anywhere.<br />
+        Accord Chain: accord-mainnet-1 &middot; Supply: 1,000,000,000 ACRD &middot; BSC ACRD is the BEP-20 token (18 decimals), read live from the BSC RPC. This wallet holds keys in memory only; locking or closing the page wipes them.
+      </footer>
+    </div>
+
+<script>
+'use strict';
+/* =====================================================================
+   Accord Wallet — pure-JS SHA-256 / SHA-512 / Ed25519.
+   The Ed25519 implementation is byte-identical to Go's crypto/ed25519
+   (verified against the reference Go implementation of Accord mainnet).
+   No keys or signing ever leave this page.
+   ===================================================================== */
+function bytesToHex(b){let s='';for(let i=0;i<b.length;i++)s+=b[i].toString(16).padStart(2,'0');return s;}
+function hexToBytes(h){h=String(h).trim().toLowerCase().replace(/^0x/,'');if(h.length%2||/[^0-9a-f]/.test(h))throw new Error('invalid hex');const b=new Uint8Array(h.length/2);for(let i=0;i<b.length;i++)b[i]=parseInt(h.substr(i*2,2),16);return b;}
+function utf8Bytes(s){return new TextEncoder().encode(s);}
+function concatBytes(a,b){const o=new Uint8Array(a.length+b.length);o.set(a);o.set(b,a.length);return o;}
+
+/* ---------- SHA-256 ---------- */
+const K256=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+function sha256(bytes){
+  const H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19].map(function(x){return x|0;});
+  const l=bytes.length,total=((l+9+63)>>6)<<6,msg=new Uint8Array(total);
+  msg.set(bytes);msg[l]=0x80;
+  const dv=new DataView(msg.buffer);dv.setUint32(total-4,(l*8)>>>0);dv.setUint32(total-8,Math.floor(l/536870912));
+  const w=new Int32Array(64);
+  const rotr=function(x,n){return (x>>>n)|(x<<(32-n));};
+  for(let off=0;off<total;off+=64){
+    for(let i=0;i<16;i++)w[i]=dv.getInt32(off+i*4);
+    for(let i=16;i<64;i++){const s0=rotr(w[i-15],7)^rotr(w[i-15],18)^(w[i-15]>>>3);const s1=rotr(w[i-2],17)^rotr(w[i-2],19)^(w[i-2]>>>10);w[i]=(w[i-16]+s0+w[i-7]+s1)|0;}
+    let a=H[0],b=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+    for(let i=0;i<64;i++){
+      const S1=rotr(e,6)^rotr(e,11)^rotr(e,25),ch=(e&f)^(~e&g),t1=(h+S1+ch+K256[i]+w[i])|0;
+      const S0=rotr(a,2)^rotr(a,13)^rotr(a,22),mj=(a&b)^(a&c)^(b&c),t2=(S0+mj)|0;
+      h=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0;
+    }
+    H[0]=(H[0]+a)|0;H[1]=(H[1]+b)|0;H[2]=(H[2]+c)|0;H[3]=(H[3]+d)|0;H[4]=(H[4]+e)|0;H[5]=(H[5]+f)|0;H[6]=(H[6]+g)|0;H[7]=(H[7]+h)|0;
+  }
+  const out=new Uint8Array(32),odv=new DataView(out.buffer);
+  for(let i=0;i<8;i++)odv.setInt32(i*4,H[i]);
+  return out;
+}
+
+/* ---------- SHA-512 (BigInt words) ---------- */
+const M64=(1n<<64n)-1n;
+const K512=[
+0x428a2f98d728ae22n,0x7137449123ef65cdn,0xb5c0fbcfec4d3b2fn,0xe9b5dba58189dbbcn,0x3956c25bf348b538n,0x59f111f1b605d019n,0x923f82a4af194f9bn,0xab1c5ed5da6d8118n,
+0xd807aa98a3030242n,0x12835b0145706fben,0x243185be4ee4b28cn,0x550c7dc3d5ffb4e2n,0x72be5d74f27b896fn,0x80deb1fe3b1696b1n,0x9bdc06a725c71235n,0xc19bf174cf692694n,
+0xe49b69c19ef14ad2n,0xefbe4786384f25e3n,0x0fc19dc68b8cd5b5n,0x240ca1cc77ac9c65n,0x2de92c6f592b0275n,0x4a7484aa6ea6e483n,0x5cb0a9dcbd41fbd4n,0x76f988da831153b5n,
+0x983e5152ee66dfabn,0xa831c66d2db43210n,0xb00327c898fb213fn,0xbf597fc7beef0ee4n,0xc6e00bf33da88fc2n,0xd5a79147930aa725n,0x06ca6351e003826fn,0x142929670a0e6e70n,
+0x27b70a8546d22ffcn,0x2e1b21385c26c926n,0x4d2c6dfc5ac42aedn,0x53380d139d95b3dfn,0x650a73548baf63den,0x766a0abb3c77b2a8n,0x81c2c92e47edaee6n,0x92722c851482353bn,
+0xa2bfe8a14cf10364n,0xa81a664bbc423001n,0xc24b8b70d0f89791n,0xc76c51a30654be30n,0xd192e819d6ef5218n,0xd69906245565a910n,0xf40e35855771202an,0x106aa07032bbd1b8n,
+0x19a4c116b8d2d0c8n,0x1e376c085141ab53n,0x2748774cdf8eeb99n,0x34b0bcb5e19b48a8n,0x391c0cb3c5c95a63n,0x4ed8aa4ae3418acbn,0x5b9cca4f7763e373n,0x682e6ff3d6b2b8a3n,
+0x748f82ee5defb2fcn,0x78a5636f43172f60n,0x84c87814a1f0ab72n,0x8cc702081a6439ecn,0x90befffa23631e28n,0xa4506cebde82bde9n,0xbef9a3f7b2c67915n,0xc67178f2e372532bn,
+0xca273eceea26619cn,0xd186b8c721c0c207n,0xeada7dd6cde0eb1en,0xf57d4f7fee6ed178n,0x06f067aa72176fban,0x0a637dc5a2c898a6n,0x113f9804bef90daen,0x1b710b35131c471bn,
+0x28db77f523047d84n,0x32caab7b40c72493n,0x3c9ebe0a15c9bebcn,0x431d67c49c100d4cn,0x4cc5d4becb3e42b6n,0x597f299cfc657e2an,0x5fcb6fab3ad6faecn,0x6c44198c4a475817n];
+const H512init=[0x6a09e667f3bcc908n,0xbb67ae8584caa73bn,0x3c6ef372fe94f82bn,0xa54ff53a5f1d36f1n,0x510e527fade682d1n,0x9b05688c2b3e6c1fn,0x1f83d9abfb41bd6bn,0x5be0cd19137e2179n];
+function sha512(bytes){
+  const H=H512init.slice();
+  const l=bytes.length,total=((l+17+127)>>7)<<7,msg=new Uint8Array(total);
+  msg.set(bytes);msg[l]=0x80;
+  const dv=new DataView(msg.buffer);
+  dv.setUint32(total-4,(l*8)>>>0);dv.setUint32(total-8,Math.floor(l/536870912));
+  const w=new Array(80);
+  const rotr=function(x,n){return ((x>>n)|(x<<(64n-n)))&M64;};
+  for(let off=0;off<total;off+=128){
+    for(let i=0;i<16;i++)w[i]=dv.getBigUint64(off+i*8);
+    for(let i=16;i<80;i++){const s0=rotr(w[i-15],1n)^rotr(w[i-15],8n)^(w[i-15]>>7n);const s1=rotr(w[i-2],19n)^rotr(w[i-2],61n)^(w[i-2]>>6n);w[i]=(w[i-16]+s0+w[i-7]+s1)&M64;}
+    let a=H[0],b=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+    for(let i=0;i<80;i++){
+      const S1=rotr(e,14n)^rotr(e,18n)^rotr(e,41n),ch=(e&f)^((~e&M64)&g),t1=(h+S1+ch+K512[i]+w[i])&M64;
+      const S0=rotr(a,28n)^rotr(a,34n)^rotr(a,39n),mj=(a&b)^(a&c)^(b&c),t2=(S0+mj)&M64;
+      h=g;g=f;f=e;e=(d+t1)&M64;d=c;c=b;b=a;a=(t1+t2)&M64;
+    }
+    H[0]=(H[0]+a)&M64;H[1]=(H[1]+b)&M64;H[2]=(H[2]+c)&M64;H[3]=(H[3]+d)&M64;H[4]=(H[4]+e)&M64;H[5]=(H[5]+f)&M64;H[6]=(H[6]+g)&M64;H[7]=(H[7]+h)&M64;
+  }
+  const out=new Uint8Array(64),odv=new DataView(out.buffer);
+  for(let i=0;i<8;i++)odv.setBigUint64(i*8,H[i]);
+  return out;
+}
+
+/* ---------- Ed25519 (extended coordinates, BigInt) ---------- */
+const EQ=(1n<<255n)-19n;
+const EL=(1n<<252n)+27742317777372353535851937790883648493n;
+function emod(a){a%=EQ;return a<0n?a+EQ:a;}
+function emodPow(b,e,m){let r=1n;b%=m;while(e>0n){if(e&1n)r=r*b%m;b=b*b%m;e>>=1n;}return r;}
+function emodInv(a){return emodPow(a,EQ-2n,EQ);}
+const ED=emod(-121665n*emodInv(121666n));
+const ED2=emod(2n*ED);
+const ESQRT_M1=emodPow(2n,(EQ-1n)/4n,EQ);
+const EBY=emod(4n*emodInv(5n));
+function xFromY(y){
+  const xx=emod((y*y-1n)*emodInv(emod(ED*y*y+1n)));
+  let x=emodPow(xx,(EQ+3n)/8n,EQ);
+  if(emod(x*x-xx)!==0n)x=emod(x*ESQRT_M1);
+  if(x&1n)x=EQ-x;
+  return x;
+}
+const EBX=xFromY(EBY);
+const EBASE={X:EBX,Y:EBY,Z:1n,T:emod(EBX*EBY)};
+const EIDENT={X:0n,Y:1n,Z:1n,T:0n};
+function ptAdd(P,R){
+  const A=emod((P.Y-P.X)*(R.Y-R.X)),B=emod((P.Y+P.X)*(R.Y+R.X));
+  const C=emod(ED2*P.T*R.T),Dd=emod(2n*P.Z*R.Z);
+  const E=emod(B-A),F=emod(Dd-C),G=emod(Dd+C),H=emod(B+A);
+  return {X:emod(E*F),Y:emod(G*H),T:emod(E*H),Z:emod(F*G)};
+}
+function ptDouble(P){
+  const A=emod(P.X*P.X),B=emod(P.Y*P.Y),C=emod(2n*P.Z*P.Z),Dd=emod(-A);
+  const E=emod(emod((P.X+P.Y)*(P.X+P.Y))-A-B),G=emod(Dd+B),F=emod(G-C),H=emod(Dd-B);
+  return {X:emod(E*F),Y:emod(G*H),T:emod(E*H),Z:emod(F*G)};
+}
+function ptMul(P,s){
+  let R=EIDENT,Qp=P;
+  while(s>0n){if(s&1n)R=ptAdd(R,Qp);Qp=ptDouble(Qp);s>>=1n;}
+  return R;
+}
+function bytesToIntLE(b){let n=0n;for(let i=b.length-1;i>=0;i--)n=(n<<8n)|BigInt(b[i]);return n;}
+function intToBytesLE(n,len){const b=new Uint8Array(len);for(let i=0;i<len;i++){b[i]=Number(n&255n);n>>=8n;}return b;}
+function encodePoint(P){
+  const zinv=emodInv(P.Z),x=emod(P.X*zinv),y=emod(P.Y*zinv);
+  const b=intToBytesLE(y,32);
+  if(x&1n)b[31]|=0x80;
+  return b;
+}
+function expandSeed(seed){
+  const h=sha512(seed);
+  const aBytes=Uint8Array.from(h.slice(0,32));
+  aBytes[0]&=248;aBytes[31]&=63;aBytes[31]|=64;
+  return {a:bytesToIntLE(aBytes),prefix:h.slice(32,64)};
+}
+function edPublicKey(seed){const e=expandSeed(seed);return encodePoint(ptMul(EBASE,e.a));}
+function edSign(seed,msg){
+  const e=expandSeed(seed);
+  const pub=encodePoint(ptMul(EBASE,e.a));
+  const r=bytesToIntLE(sha512(concatBytes(e.prefix,msg)))%EL;
+  const Renc=encodePoint(ptMul(EBASE,r));
+  const k=bytesToIntLE(sha512(concatBytes(concatBytes(Renc,pub),msg)))%EL;
+  const S=(r+k*e.a)%EL;
+  return concatBytes(Renc,intToBytesLE(S,32));
+}
+function accordAddress(pubBytes){return 'accord1'+bytesToHex(sha256(pubBytes).slice(0,20));}
+function isValidAddress(s){return /^accord1[0-9a-f]{40}$/.test(String(s||'').trim());}
+
+/* ---------- Go-compatible JSON (encoding/json field order + escaping) ---------- */
+function goJsonStr(s){
+  let out='"';
+  for(let i=0;i<s.length;i++){
+    const c=s[i],code=s.charCodeAt(i);
+    if(c==='"')out+='\\"';
+    else if(c==='\\')out+='\\\\';
+    else if(c==='\n')out+='\\n';
+    else if(c==='\r')out+='\\r';
+    else if(c==='\t')out+='\\t';
+    else if(c==='<')out+='\\u003c';
+    else if(c==='>')out+='\\u003e';
+    else if(c==='&')out+='\\u0026';
+    else if(code===0x2028)out+='\\u2028';
+    else if(code===0x2029)out+='\\u2029';
+    else if(code<0x20)out+='\\u'+code.toString(16).padStart(4,'0');
+    else out+=c;
+  }
+  return out+'"';
+}
+/* Build the exact signing payload the Go node re-computes:
+   field order type, from, to?, amount?, invoice_id?, memo?, recipients?,
+   nonce, fee, public_key — empties omitted, signature/hash excluded. */
+function buildPayload(tx){
+  const parts=[];
+  parts.push('"type":'+goJsonStr(tx.type));
+  parts.push('"from":'+goJsonStr(tx.from));
+  if(tx.to)parts.push('"to":'+goJsonStr(tx.to));
+  if(tx.amount)parts.push('"amount":'+String(tx.amount));
+  if(tx.invoice_id)parts.push('"invoice_id":'+goJsonStr(tx.invoice_id));
+  if(tx.memo)parts.push('"memo":'+goJsonStr(tx.memo));
+  if(tx.recipients&&tx.recipients.length){
+    const rs=tx.recipients.map(function(r){return '{"address":'+goJsonStr(r.address)+',"amount":'+String(r.amount)+'}';});
+    parts.push('"recipients":['+rs.join(',')+']');
+  }
+  parts.push('"nonce":'+String(tx.nonce));
+  parts.push('"fee":0');
+  parts.push('"public_key":'+goJsonStr(tx.public_key));
+  return '{'+parts.join(',')+'}';
+}
+function signTx(wallet,tx){
+  tx.from=wallet.address;
+  tx.public_key=wallet.pubHex;
+  const payload=buildPayload(tx);
+  const payloadBytes=utf8Bytes(payload);
+  tx.hash=bytesToHex(sha256(payloadBytes));
+  tx.signature=bytesToHex(edSign(wallet.seed,payloadBytes));
+  const body=payload.slice(0,-1)+',"signature":'+goJsonStr(tx.signature)+',"hash":'+goJsonStr(tx.hash)+'}';
+  return body;
+}
+
+/* ---------- amounts: 1 ACRD = 1,000,000 base units ---------- */
+const UNIT=1000000n, MAXSUPPLY=1000000000000000n;
+function parseAmount(str){
+  str=String(str||'').trim();
+  if(!str)throw new Error('Enter an amount.');
+  if(!/^\d+(\.\d+)?$/.test(str))throw new Error('Amount must be a number like 12.5');
+  const dot=str.indexOf('.');
+  const whole=dot<0?str:str.slice(0,dot);
+  const frac=dot<0?'':str.slice(dot+1);
+  if(frac.length>6)throw new Error('ACRD has 6 decimals — too many decimal places.');
+  const base=BigInt(whole)*UNIT+BigInt((frac+'000000').slice(0,6));
+  if(base>MAXSUPPLY)throw new Error('Amount exceeds the total ACRD supply.');
+  return Number(base);
+}
+function fmtACRD(base){
+  base=BigInt(base||0);
+  const whole=base/UNIT, frac=base%UNIT;
+  let w=whole.toString().replace(/\B(?=(\d{3})+(?!\d))/g,',');
+  if(frac===0n)return w;
+  return w+'.'+frac.toString().padStart(6,'0').replace(/0+$/,'');
+}
+</script>
+
+<script>
+'use strict';
+/* =====================================================================
+   Wallet state — keys live in memory only. Nothing is persisted.
+   ===================================================================== */
+const $=function(id){return document.getElementById(id);};
+let wallet=null;            // {seed:Uint8Array, pubHex, address}
+let nodeBase='http://127.0.0.1:8001';
+let nodeOnline=false;
+let demo=null;              // demo ledger state, or null
+const activity=[];          // session activity entries
+
+function showErr(id,msg){const e=$(id);if(!msg){e.classList.remove('show');e.textContent='';return;}e.textContent=msg;e.classList.add('show');}
+function shortHash(h){return h&&h.length>20?h.slice(0,10)+'…'+h.slice(-8):h;}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function copyText(t,btn){
+  function done(){if(btn){const o=btn.textContent;btn.textContent='Copied';setTimeout(function(){btn.textContent=o;},1400);}}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,done);}
+  else{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');}catch(e){}document.body.removeChild(ta);done();}
+}
+
+/* ---------------- wallet lifecycle ---------------- */
+function demoInitWallet(){
+  if(!demo||!wallet)return;
+  if(demo.balances[wallet.address]==null){
+    demo.balances[wallet.address]=10000*1000000; /* 10,000 demo ACRD */
+    demo.nonces[wallet.address]=0;
+    if(!demo.invoices['DEMO-INV-001']){
+      demo.invoices['DEMO-INV-001']={id:'DEMO-INV-001',issuer:demo.counterparty,payer:wallet.address,
+        amount:250*1000000,memo:'Demo invoice — try paying it, then reconcile',status:'pending'};
+    }
+  }
+}
+function setWallet(seed){
+  const pub=edPublicKey(seed);
+  wallet={seed:seed,pubHex:bytesToHex(pub),address:accordAddress(pub)};
+  demoInitWallet();
+  $('noWallet').style.display='none';
+  $('walletView').style.display='block';
+  $('addrOut').textContent=wallet.address;
+  $('pubOut').textContent=wallet.pubHex;
+  refreshAccount();
+  renderInvoices();
+}
+function lockWallet(){
+  if(wallet&&wallet.seed)wallet.seed.fill(0);
+  wallet=null;
+  $('walletView').style.display='none';
+  $('noWallet').style.display='block';
+  $('backupPanel').style.display='none';
+  showErr('setupErr','');showErr('walletErr','');
+  renderInvoices();
+}
+function keyFileJSON(){
+  return JSON.stringify({private_key_hex:bytesToHex(wallet.seed),public_key_hex:wallet.pubHex,address:wallet.address},null,2);
+}
+function downloadKeyFile(){
+  if(!wallet)return;
+  const blob=new Blob([keyFileJSON()],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='accord-key-'+wallet.address.slice(0,15)+'.json';
+  document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},400);
+}
+function importFromText(text){
+  text=String(text||'').trim();
+  if(!text)throw new Error('Paste a seed hex or key file JSON first.');
+  let seedHex=text;
+  if(text.charAt(0)==='{'){
+    let kf;try{kf=JSON.parse(text);}catch(e){throw new Error('That JSON could not be parsed.');}
+    if(!kf.private_key_hex)throw new Error('Key file JSON has no private_key_hex field.');
+    seedHex=String(kf.private_key_hex).trim();
+    const seed=hexToBytes(seedHex);
+    if(seed.length!==32)throw new Error('private_key_hex must be 32 bytes (64 hex characters).');
+    const addr=accordAddress(edPublicKey(seed));
+    if(kf.address&&kf.address!==addr)throw new Error('Key file address does not match its private key — file may be corrupt.');
+    return seed;
+  }
+  const seed=hexToBytes(seedHex.replace(/\s+/g,''));
+  if(seed.length!==32)throw new Error('Seed must be 32 bytes (64 hex characters).');
+  return seed;
+}
+
+$('segCreate').addEventListener('click',function(){
+  $('segCreate').classList.add('active');$('segImport').classList.remove('active');
+  $('paneCreate').style.display='block';$('paneImport').style.display='none';
+});
+$('segImport').addEventListener('click',function(){
+  $('segImport').classList.add('active');$('segCreate').classList.remove('active');
+  $('paneImport').style.display='block';$('paneCreate').style.display='none';
+});
+$('createBtn').addEventListener('click',function(){
+  showErr('setupErr','');
+  const seed=new Uint8Array(32);
+  crypto.getRandomValues(seed);
+  setWallet(seed);
+  $('seedOut').textContent=bytesToHex(seed);
+  /* move backup panel into view under the wallet card */
+  $('backupPanel').style.display='block';
+  $('walletCard').appendChild($('backupPanel'));
+  $('backupPanel').scrollIntoView({behavior:'smooth',block:'center'});
+});
+$('backupDoneBtn').addEventListener('click',function(){
+  $('seedOut').textContent='';
+  $('backupPanel').style.display='none';
+});
+$('copySeedBtn').addEventListener('click',function(){if(wallet)copyText(bytesToHex(wallet.seed),this);});
+$('importBtn').addEventListener('click',function(){
+  showErr('setupErr','');
+  try{setWallet(importFromText($('importText').value));$('importText').value='';}
+  catch(e){showErr('setupErr',e.message);}
+});
+$('importFileBtn').addEventListener('click',function(){$('importFile').click();});
+$('importFile').addEventListener('change',function(){
+  const f=this.files&&this.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=function(){
+    showErr('setupErr','');
+    try{setWallet(importFromText(String(r.result||'')));}
+    catch(e){showErr('setupErr',e.message);}
+  };
+  r.readAsText(f);
+  this.value='';
+});
+$('copyAddrBtn').addEventListener('click',function(){if(wallet)copyText(wallet.address,this);});
+$('downloadKeyBtn').addEventListener('click',downloadKeyFile);
+$('downloadKeyBtn2').addEventListener('click',downloadKeyFile);
+$('lockBtn').addEventListener('click',lockWallet);
+$('refreshBalBtn').addEventListener('click',function(){refreshAccount();});
+
+/* ---------------- node connection ---------------- */
+function fetchTimeout(url,opts,ms){
+  const ctl=new AbortController();
+  const t=setTimeout(function(){ctl.abort();},ms||5000);
+  opts=opts||{};opts.signal=ctl.signal;
+  return fetch(url,opts).finally(function(){clearTimeout(t);});
+}
+function setPill(mode,text){
+  const p=$('netPill');p.className='pill'+(mode?' '+mode:'');
+  $('netPillText').textContent=text;
+}
+async function checkNode(){
+  nodeBase=$('nodeUrl').value.trim().replace(/\/+$/,'')||'http://127.0.0.1:8001';
+  showErr('nodeErr','');
+  $('nodeStatus').textContent='Checking…';
+  try{
+    const res=await fetchTimeout(nodeBase+'/status',{},5000);
+    if(!res.ok)throw new Error('Node answered HTTP '+res.status);
+    const s=await res.json();
+    nodeOnline=true;
+    $('nodeStatus').textContent='Connected';
+    $('nodeChain').textContent=s.chain_id||'–';
+    $('nodeHeight').textContent=(s.height!=null?s.height:'–');
+    $('nodeVals').textContent=(s.validators!=null?s.validators:'–');
+    $('demoOffer').style.display='none';
+    if(demo){setPill('demo','Demo mode — simulated in your browser');}
+    else setPill('on','Node connected · '+(s.chain_id||'Accord')+' · height '+(s.height!=null?s.height:'?'));
+    if(wallet&&!demo)refreshAccount();
+    return true;
+  }catch(e){
+    nodeOnline=false;
+    $('nodeStatus').textContent='Unreachable';
+    $('nodeChain').textContent='–';$('nodeHeight').textContent='–';$('nodeVals').textContent='–';
+    if(demo){setPill('demo','Demo mode — simulated in your browser');}
+    else{
+      setPill('bad','Node unreachable');
+      $('demoOffer').style.display='block';
+      showErr('nodeErr','Could not reach a node at '+nodeBase+'. Start your Accord node there, fix the URL, or use demo mode below.');
+    }
+    return false;
+  }
+}
+$('checkNodeBtn').addEventListener('click',checkNode);
+$('nodeUrl').addEventListener('change',checkNode);
+
+/* ---------------- account / balance ---------------- */
+async function refreshAccount(){
+  if(!wallet)return;
+  if(demo){
+    const st=demo;
+    $('balOut').textContent=fmtACRD(st.balances[wallet.address]||0);
+    $('balSub').textContent='Demo balance — play money, not real ACRD';
+    $('nonceOut').textContent=String(st.nonces[wallet.address]||0);
+    $('balSource').textContent='Demo ledger (in-browser simulation)';
+    return;
+  }
+  if(!nodeOnline){$('balSource').textContent='Node offline — balance unknown';return;}
+  try{
+    const res=await fetchTimeout(nodeBase+'/account/'+wallet.address,{},5000);
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    const a=await res.json();
+    $('balOut').textContent=fmtACRD(a.balance_base_units||0);
+    $('balSub').textContent='Balance on '+nodeBase;
+    $('nonceOut').textContent=String(a.nonce||0);
+    $('balSource').textContent='Live from node';
+    demoInvoicesCache=null;
+    liveInvoices=a.invoices||[];
+    drawInvoices(liveInvoices);
+  }catch(e){
+    $('balSource').textContent='Node offline — balance unknown';
+  }
+}
+let liveInvoices=[];
+
+/* ---------------- demo ledger ---------------- */
+function enterDemo(){
+  demo={balances:{},nonces:{},invoices:{},expenses:{},payroll:{},height:0};
+  /* a demo counterparty, derived from a fixed seed so its address is a real accord1 address */
+  const counterSeed=new Uint8Array(32).fill(0x42);
+  demo.counterparty=accordAddress(edPublicKey(counterSeed));
+  demoInitWallet();
+  $('demoBanner').classList.add('show');
+  $('demoOffer').style.display='none';
+  showErr('nodeErr','');
+  setPill('demo','Demo mode — simulated in your browser');
+  $('nodeStatus').textContent='Demo mode (no node)';
+  addActivity({type:'demo',summary:'Demo mode started — 10,000 demo ACRD credited (play money, not real)',status:'confirmed',block:0,demo:true});
+  refreshAccount();renderInvoices();
+}
+function exitDemo(){
+  demo=null;
+  $('demoBanner').classList.remove('show');
+  checkNode();
+  refreshAccount();renderInvoices();
+}
+$('enterDemoBtn').addEventListener('click',enterDemo);
+$('exitDemoBtn').addEventListener('click',exitDemo);
+
+function demoValidate(tx){
+  const st=demo,from=tx.from;
+  if((st.nonces[from]||0)!==tx.nonce)throw new Error('Bad nonce: got '+tx.nonce+', want '+(st.nonces[from]||0));
+  const bal=st.balances[from]||0;
+  switch(tx.type){
+    case 'payment':
+      if(!tx.amount)throw new Error('Payment amount must be > 0');
+      if(!isValidAddress(tx.to))throw new Error('Invalid recipient address');
+      if(bal<tx.amount)throw new Error('Insufficient demo balance: have '+fmtACRD(bal)+' ACRD, need '+fmtACRD(tx.amount));
+      break;
+    case 'create_invoice':
+      if(!tx.amount)throw new Error('Invoice amount must be > 0');
+      if(!tx.invoice_id)throw new Error('Invoice ID required');
+      if(st.invoices[tx.invoice_id])throw new Error('Invoice "'+tx.invoice_id+'" already exists');
+      if(!isValidAddress(tx.to))throw new Error('Invalid payer address');
+      if(tx.to===from)throw new Error('Issuer and payer must differ');
+      break;
+    case 'pay_invoice':{
+      const inv=st.invoices[tx.invoice_id];
+      if(!inv)throw new Error('Invoice "'+tx.invoice_id+'" not found');
+      if(inv.status!=='pending')throw new Error('Invoice is '+inv.status+', not pending');
+      if(from!==inv.payer)throw new Error('Only the invoice payer can pay it');
+      if(tx.amount!==inv.amount)throw new Error('Payment '+fmtACRD(tx.amount)+' does not match invoice amount '+fmtACRD(inv.amount));
+      if(bal<tx.amount)throw new Error('Insufficient demo balance');
+      break;}
+    case 'payroll_batch':{
+      if(!tx.recipients||!tx.recipients.length)throw new Error('Payroll needs at least one recipient');
+      if(st.payroll[tx.invoice_id])throw new Error('Payroll batch "'+tx.invoice_id+'" already exists');
+      let total=0;const seen={};
+      for(const r of tx.recipients){
+        if(!isValidAddress(r.address))throw new Error('Invalid payroll recipient '+r.address);
+        if(!r.amount)throw new Error('Payroll amounts must be > 0');
+        if(seen[r.address])throw new Error('Duplicate payroll recipient');
+        seen[r.address]=1;total+=r.amount;
+      }
+      if(bal<total)throw new Error('Insufficient demo balance for payroll total '+fmtACRD(total));
+      break;}
+    case 'submit_expense':
+      if(!tx.amount)throw new Error('Expense amount must be > 0');
+      if(!tx.invoice_id)throw new Error('Expense ID required');
+      if(st.expenses[tx.invoice_id])throw new Error('Expense "'+tx.invoice_id+'" already exists');
+      break;
+    case 'reconcile':
+      if(tx.invoice_id){
+        const inv=st.invoices[tx.invoice_id];
+        if(!inv)throw new Error('Invoice "'+tx.invoice_id+'" not found');
+        if(inv.status!=='paid')throw new Error('Invoice is '+inv.status+', not paid');
+      }
+      break;
+    default:throw new Error('Unknown tx type '+tx.type);
+  }
+}
+function demoApply(tx){
+  const st=demo,from=tx.from;
+  switch(tx.type){
+    case 'payment':
+      st.balances[from]-=tx.amount;st.balances[tx.to]=(st.balances[tx.to]||0)+tx.amount;break;
+    case 'create_invoice':
+      st.invoices[tx.invoice_id]={id:tx.invoice_id,issuer:from,payer:tx.to,amount:tx.amount,memo:tx.memo||'',status:'pending'};break;
+    case 'pay_invoice':{
+      const inv=st.invoices[tx.invoice_id];
+      st.balances[from]-=tx.amount;st.balances[inv.issuer]=(st.balances[inv.issuer]||0)+tx.amount;
+      inv.status='paid';break;}
+    case 'payroll_batch':{
+      let total=0;
+      for(const r of tx.recipients){st.balances[from]-=r.amount;st.balances[r.address]=(st.balances[r.address]||0)+r.amount;total+=r.amount;}
+      st.payroll[tx.invoice_id]={id:tx.invoice_id,employer:from,recipients:tx.recipients,total:total};break;}
+    case 'submit_expense':
+      st.expenses[tx.invoice_id]={id:tx.invoice_id,employee:from,amount:tx.amount,memo:tx.memo||''};break;
+    case 'reconcile':
+      if(tx.invoice_id){st.invoices[tx.invoice_id].status='reconciled';}
+      else{for(const id in st.invoices){const inv=st.invoices[id];if(inv.status==='paid'&&(inv.payer===from||inv.issuer===from))inv.status='reconciled';}}
+      break;
+  }
+  st.nonces[from]=(st.nonces[from]||0)+1;
+  st.height+=1;
+  return st.height;
+}
+
+/* ---------------- invoices UI ---------------- */
+let demoInvoicesCache=null;
+async function renderInvoices(){
+  const list=$('invoiceList');
+  if(!wallet){list.innerHTML='<div class="empty">Load a wallet to see invoices.</div>';return;}
+  if(demo){
+    const invs=Object.keys(demo.invoices).map(function(k){return demo.invoices[k];})
+      .filter(function(inv){return inv.issuer===wallet.address||inv.payer===wallet.address;});
+    drawInvoices(invs);return;
+  }
+  if(!nodeOnline){list.innerHTML='<div class="empty">Node offline — invoices unavailable. Check the connection above, or try demo mode.</div>';return;}
+  try{
+    const res=await fetchTimeout(nodeBase+'/account/'+wallet.address,{},5000);
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    const a=await res.json();
+    liveInvoices=a.invoices||[];
+    drawInvoices(liveInvoices);
+  }catch(e){
+    list.innerHTML='<div class="empty">Could not load invoices from the node.</div>';
+  }
+}
+function drawInvoices(invs){
+  const list=$('invoiceList');
+  if(!invs||!invs.length){list.innerHTML='<div class="empty">No invoices for this address yet.</div>';return;}
+  list.innerHTML='';
+  invs.forEach(function(inv){
+    const mine=wallet&&inv.payer===wallet.address,issued=wallet&&inv.issuer===wallet.address;
+    const div=document.createElement('div');div.className='item';
+    let role=issued?'You issued this':'You are the payer';
+    let html='<div class="head"><span class="title">'+esc(inv.id)+'</span><span class="chip '+esc(inv.status)+'">'+esc(inv.status)+'</span></div>'
+      +'<div class="meta">Amount: <span class="amt">'+fmtACRD(inv.amount)+' ACRD</span> · '+role+'<br/>'
+      +'Issuer: '+esc(inv.issuer)+'<br/>Payer: '+esc(inv.payer)
+      +(inv.memo?'<br/>Memo: '+esc(inv.memo):'')+'</div>';
+    div.innerHTML=html;
+    const btns=document.createElement('div');btns.className='btnrow';
+    if(mine&&inv.status==='pending'){
+      const b=document.createElement('button');b.type='button';b.className='small primary';b.textContent='Pay '+fmtACRD(inv.amount)+' ACRD';
+      b.addEventListener('click',function(){
+        switchTab('pay');$('payId').value=inv.id;$('payAmount').value=fmtACRD(inv.amount).replace(/,/g,'');
+        $('pane-pay').scrollIntoView({behavior:'smooth',block:'center'});
+      });
+      btns.appendChild(b);
+    }
+    if(inv.status==='paid'&&(mine||issued)){
+      const b=document.createElement('button');b.type='button';b.className='small';b.textContent='Reconcile';
+      b.addEventListener('click',function(){
+        switchTab('reconcile');$('recId').value=inv.id;
+        $('pane-reconcile').scrollIntoView({behavior:'smooth',block:'center'});
+      });
+      btns.appendChild(b);
+    }
+    if(btns.children.length)div.appendChild(btns);
+    list.appendChild(div);
+  });
+}
+$('refreshInvBtn').addEventListener('click',renderInvoices);
+
+/* ---------------- activity UI ---------------- */
+function addActivity(entry){
+  entry.time=new Date();
+  activity.unshift(entry);
+  drawActivity();
+  return entry;
+}
+function drawActivity(){
+  const list=$('activityList');
+  if(!activity.length){list.innerHTML='<div class="empty">Nothing sent yet this session.</div>';return;}
+  list.innerHTML='';
+  activity.forEach(function(en){
+    const div=document.createElement('div');div.className='item';
+    const chipCls=en.status==='confirmed'?'confirmed':(en.status==='failed'?'failed':'pending');
+    let html='<div class="head"><span class="title">'+esc(en.title||en.type)+(en.demo?' · demo':'')+'</span>'
+      +'<span class="chip '+chipCls+'">'+esc(en.status)+(en.status==='confirmed'&&en.block!=null?' · block '+en.block:'')+'</span></div>'
+      +'<div class="meta">'+esc(en.summary||'')+'</div>';
+    if(en.hash)html+='<div class="meta">Hash: '+esc(shortHash(en.hash))+'</div>';
+    div.innerHTML=html;
+    if(en.hash){
+      const btns=document.createElement('div');btns.className='btnrow';
+      const b=document.createElement('button');b.type='button';b.className='small';b.textContent='Copy tx hash';
+      b.addEventListener('click',function(){copyText(en.hash,b);});
+      btns.appendChild(b);div.appendChild(btns);
+    }
+    list.appendChild(div);
+  });
+}
+
+/* ---------------- sending ---------------- */
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('active',t.getAttribute('data-tab')===name);});
+  document.querySelectorAll('.tabpane').forEach(function(p){p.classList.toggle('active',p.id==='pane-'+name);});
+}
+document.querySelectorAll('.tab').forEach(function(t){
+  t.addEventListener('click',function(){switchTab(t.getAttribute('data-tab'));});
+});
+
+function collectTx(type){
+  const tx={type:type};
+  if(type==='payment'){
+    tx.to=$('txTo').value.trim();
+    if(!isValidAddress(tx.to))throw new Error('Recipient must be a valid accord1 address.');
+    if(tx.to===wallet.address)throw new Error('You cannot send to your own address in this form — use a different recipient.');
+    tx.amount=parseAmount($('txAmount').value);
+    tx.memo=$('txMemo').value.trim();
+  }else if(type==='create_invoice'){
+    tx.invoice_id=$('invId').value.trim();
+    if(!tx.invoice_id)throw new Error('Invoice ID is required.');
+    tx.to=$('invTo').value.trim();
+    if(!isValidAddress(tx.to))throw new Error('Payer must be a valid accord1 address.');
+    if(tx.to===wallet.address)throw new Error('Issuer and payer must differ — the payer cannot be your own address.');
+    tx.amount=parseAmount($('invAmount').value);
+    tx.memo=$('invMemo').value.trim();
+  }else if(type==='pay_invoice'){
+    tx.invoice_id=$('payId').value.trim();
+    if(!tx.invoice_id)throw new Error('Invoice ID is required.');
+    tx.amount=parseAmount($('payAmount').value);
+  }else if(type==='reconcile'){
+    tx.invoice_id=$('recId').value.trim(); /* may be empty = reconcile all */
+  }else if(type==='payroll_batch'){
+    tx.invoice_id=$('payrollId').value.trim();
+    if(!tx.invoice_id)throw new Error('Payroll batch ID is required.');
+    tx.recipients=[];
+    const rows=document.querySelectorAll('.payroll-row');
+    let bad=false;
+    rows.forEach(function(r){
+      const addr=r.querySelector('.pr-addr').value.trim();
+      const amt=r.querySelector('.pr-amt').value;
+      if(!addr&&!amt)return;
+      if(!isValidAddress(addr)){bad=true;return;}
+      tx.recipients.push({address:addr,amount:parseAmount(amt)});
+    });
+    if(bad)throw new Error('Every payroll recipient must be a valid accord1 address.');
+    if(!tx.recipients.length)throw new Error('Add at least one payroll recipient.');
+    tx.memo=$('payrollMemo').value.trim();
+  }else if(type==='submit_expense'){
+    tx.invoice_id=$('expId').value.trim();
+    if(!tx.invoice_id)throw new Error('Expense ID is required.');
+    tx.amount=parseAmount($('expAmount').value);
+    tx.memo=$('expMemo').value.trim();
+  }
+  return tx;
+}
+function txSummary(type,tx){
+  switch(type){
+    case 'payment':return 'Send '+fmtACRD(tx.amount)+' ACRD to '+tx.to+(tx.memo?' · '+tx.memo:'');
+    case 'create_invoice':return 'Invoice '+tx.invoice_id+': '+fmtACRD(tx.amount)+' ACRD from payer '+tx.to;
+    case 'pay_invoice':return 'Pay invoice '+tx.invoice_id+': '+fmtACRD(tx.amount)+' ACRD';
+    case 'reconcile':return tx.invoice_id?('Reconcile invoice '+tx.invoice_id):'Reconcile all paid invoices';
+    case 'payroll_batch':{let t=0;tx.recipients.forEach(function(r){t+=r.amount;});return 'Payroll '+tx.invoice_id+': '+fmtACRD(t)+' ACRD to '+tx.recipients.length+' recipient(s)';}
+    case 'submit_expense':return 'Expense '+tx.invoice_id+': '+fmtACRD(tx.amount)+' ACRD'+(tx.memo?' · '+tx.memo:'');
+    default:return type;
+  }
+}
+const TYPE_TITLES={payment:'Transfer',create_invoice:'Create invoice',pay_invoice:'Pay invoice',reconcile:'Reconcile',payroll_batch:'Payroll batch',submit_expense:'Expense'};
+
+async function pollTx(entry,hash){
+  for(let i=0;i<40;i++){
+    await new Promise(function(r){setTimeout(r,1500);});
+    try{
+      const res=await fetchTimeout(nodeBase+'/tx/'+hash,{},5000);
+      if(res.status===404)continue;
+      if(!res.ok)continue;
+      const j=await res.json();
+      if(j.confirmed){
+        entry.status='confirmed';entry.block=j.block;
+        drawActivity();
+        showOk('sendOk','Confirmed in block '+j.block+'. Tx hash: '+hash);
+        refreshAccount();renderInvoices();
+        return;
+      }
+    }catch(e){/* node hiccup — keep polling */}
+  }
+  entry.status='pending';
+  entry.summary+=' — still unconfirmed after a minute; check the node.';
+  drawActivity();
+}
+function showOk(id,msg){const e=$(id);if(!msg){e.classList.remove('show');e.innerHTML='';return;}e.textContent=msg;e.classList.add('show');}
+
+async function sendTx(type,btn){
+  showErr('sendErr','');showOk('sendOk','');
+  if(!wallet){showErr('sendErr','Load or create a wallet first.');return;}
+  if(!demo&&!nodeOnline){showErr('sendErr','No node is connected. Check the node connection above, or enter demo mode to try this in your browser.');return;}
+  let tx;
+  try{tx=collectTx(type);}catch(e){showErr('sendErr',e.message);return;}
+  const origText=btn.textContent;
+  btn.disabled=true;btn.innerHTML='<span class="spin"></span>Signing…';
+  try{
+    /* fresh nonce */
+    if(demo){tx.nonce=demo.nonces[wallet.address]||0;}
+    else{
+      const res=await fetchTimeout(nodeBase+'/account/'+wallet.address,{},5000);
+      if(!res.ok)throw new Error('Could not read account nonce (HTTP '+res.status+')');
+      const a=await res.json();
+      tx.nonce=a.nonce||0;
+    }
+    const body=signTx(wallet,tx);
+    const entry=addActivity({type:type,title:TYPE_TITLES[type]||type,summary:txSummary(type,tx),hash:tx.hash,status:'pending',demo:!!demo});
+    if(demo){
+      btn.innerHTML='<span class="spin"></span>Confirming (demo)…';
+      try{demoValidate(tx);}catch(ve){
+        entry.status='failed';entry.summary+=' — rejected: '+ve.message;drawActivity();
+        throw ve;
+      }
+      await new Promise(function(r){setTimeout(r,900);});
+      const block=demoApply(tx);
+      entry.status='confirmed';entry.block=block;drawActivity();
+      showOk('sendOk','Demo confirmed in simulated block '+block+'. Tx hash: '+tx.hash+' — simulation only, not a real transaction.');
+      refreshAccount();renderInvoices();
+    }else{
+      const res=await fetchTimeout(nodeBase+'/tx',{method:'POST',headers:{'Content-Type':'application/json'},body:body},8000);
+      const text=await res.text();
+      if(!res.ok){
+        entry.status='failed';entry.summary+=' — node rejected: '+text.trim();drawActivity();
+        throw new Error('Node rejected the transaction: '+text.trim());
+      }
+      showOk('sendOk','Accepted by the node — waiting for confirmation. Tx hash: '+tx.hash);
+      pollTx(entry,tx.hash);
+    }
+  }catch(e){
+    showErr('sendErr',e.message||String(e));
+  }finally{
+    btn.disabled=false;btn.textContent=origText;
+  }
+}
+document.querySelectorAll('.send-btn').forEach(function(b){
+  b.addEventListener('click',function(){sendTx(b.getAttribute('data-send'),b);});
+});
+
+/* ---------------- payroll rows ---------------- */
+function addPayrollRow(addr,amt){
+  const rows=$('payrollRows');
+  const div=document.createElement('div');div.className='payroll-row';
+  div.innerHTML='<input type="text" class="pr-addr" placeholder="accord1…" spellcheck="false" autocomplete="off" />'
+    +'<input type="text" class="pr-amt" inputmode="decimal" placeholder="ACRD" autocomplete="off" />'
+    +'<button type="button" class="small danger" aria-label="Remove recipient">✕</button>';
+  if(addr)div.querySelector('.pr-addr').value=addr;
+  if(amt)div.querySelector('.pr-amt').value=amt;
+  div.querySelector('button').addEventListener('click',function(){div.remove();updatePayrollTotal();});
+  div.querySelector('.pr-amt').addEventListener('input',updatePayrollTotal);
+  rows.appendChild(div);
+}
+function updatePayrollTotal(){
+  let total=0n,ok=true;
+  document.querySelectorAll('.payroll-row .pr-amt').forEach(function(inp){
+    const v=inp.value.trim();if(!v)return;
+    try{total+=BigInt(parseAmount(v));}catch(e){ok=false;}
+  });
+  $('payrollTotal').textContent=(ok?fmtACRD(total):'—')+' ACRD';
+}
+$('addPayrollRowBtn').addEventListener('click',function(){addPayrollRow();});
+
+/* ---------------- init ---------------- */
+function genId(prefix){return prefix+'-'+Date.now().toString(36).toUpperCase()+'-'+Math.floor(Math.random()*1296).toString(36).toUpperCase().padStart(2,'0');}
+$('invId').value=genId('INV');
+$('payrollId').value=genId('PAY');
+$('expId').value=genId('EXP');
+addPayrollRow();addPayrollRow();
+checkNode();
+</script>
+
+<script>
+'use strict';
+/* =====================================================================
+   BSC / EVM mode — a real EVM wallet (secp256k1, Keccak-256, EIP-155).
+   Crypto verified against known vectors (privkey 1 -> 0x7E5F…95Bdf,
+   Hardhat account #0, sign + ecrecover round-trip).
+   Balances come from the public BSC RPC via eth_getBalance / eth_call;
+   transfers are real signed transactions broadcast with
+   eth_sendRawTransaction. If the ACRD contract is not deployed, the
+   balance is genuinely 0 and sending stays disabled — nothing is faked.
+   Keys live in memory only and are never sent anywhere.
+   ===================================================================== */
+
+/* ---------- Keccak-256 ---------- */
+const KRC=[1n,0x8082n,0x800000000000808an,0x8000000080008000n,0x808bn,0x80000001n,0x8000000080008081n,0x8000000000008009n,0x8an,0x88n,0x80008009n,0x8000000an,0x8000808bn,0x800000000000008bn,0x8000000000008089n,0x8000000000008003n,0x8000000000008002n,0x8000000000000080n,0x800an,0x800000008000000an,0x8000000080008081n,0x8000000000008080n,0x80000001n,0x8000000080008008n];
+const KROT=[0,1,62,28,27,36,44,6,55,20,3,10,43,25,39,41,45,15,21,8,18,2,61,56,14];
+const KM64=(1n<<64n)-1n;
+function krotl(x,n){if(n===0)return x;const bn=BigInt(n);return ((x<<bn)|(x>>(64n-bn)))&KM64;}
+function keccakF(s){
+  for(let round=0;round<24;round++){
+    const C=new Array(5),D=new Array(5);
+    for(let x=0;x<5;x++)C[x]=s[x]^s[x+5]^s[x+10]^s[x+15]^s[x+20];
+    for(let x=0;x<5;x++)D[x]=C[(x+4)%5]^krotl(C[(x+1)%5],1);
+    for(let i=0;i<25;i++)s[i]^=D[i%5];
+    const B=new Array(25);
+    for(let i=0;i<25;i++){const y=(i/5)|0;B[y+5*((2*(i%5)+3*y)%5)]=krotl(s[i],KROT[i]);}
+    for(let y=0;y<5;y++)for(let x=0;x<5;x++){s[x+5*y]=B[x+5*y]^(((~B[((x+1)%5)+5*y])&KM64)&B[((x+2)%5)+5*y]);}
+    s[0]^=KRC[round];
+  }
+}
+function keccak256(data){
+  const rate=136,s=new Array(25).fill(0n);
+  function absorb(block,off,len){for(let i=0;i<len;i++){s[(i/8)|0]^=BigInt(block[off+i])<<BigInt((i%8)*8);}}
+  let off=0;
+  while(data.length-off>=rate){absorb(data,off,rate);keccakF(s);off+=rate;}
+  const last=new Uint8Array(rate);
+  last.set(data.subarray(off));last[data.length-off]=0x01;last[rate-1]|=0x80;
+  absorb(last,0,rate);keccakF(s);
+  const out=new Uint8Array(32);
+  for(let i=0;i<32;i++)out[i]=Number((s[(i/8)|0]>>BigInt((i%8)*8))&0xffn);
+  return out;
+}
+
+/* ---------- secp256k1 ---------- */
+const SP=(1n<<256n)-(1n<<32n)-977n;
+const SN=0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n;
+const SGX=0x79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798n;
+const SGY=0x483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8n;
+function smod(a,m){a%=m;return a<0n?a+m:a;}
+function smodPow(b,e,m){let r=1n;b=smod(b,m);while(e>0n){if(e&1n)r=r*b%m;b=b*b%m;e>>=1n;}return r;}
+function smodInv(a,m){return smodPow(a,m-2n,m);}
+function ptAddE(Pt,Qt){
+  if(!Pt)return Qt;if(!Qt)return Pt;
+  let l;
+  if(Pt.x===Qt.x){if(smod(Pt.y+Qt.y,SP)===0n)return null;l=smod(3n*Pt.x*Pt.x*smodInv(2n*Pt.y,SP),SP);}
+  else l=smod((Qt.y-Pt.y)*smodInv(Qt.x-Pt.x,SP),SP);
+  const x=smod(l*l-Pt.x-Qt.x,SP);
+  return {x:x,y:smod(l*(Pt.x-x)-Pt.y,SP)};
+}
+function bigIntToBytes32(n){const b=new Uint8Array(32);for(let i=31;i>=0;i--){b[i]=Number(n&255n);n>>=8n;}return b;}
+function bytesToBigIntE(b){let n=0n;for(let i=0;i<b.length;i++)n=(n<<8n)|BigInt(b[i]);return n;}
+function bigIntToMinBytes(n){if(n===0n)return new Uint8Array(0);const b=bigIntToBytes32(n);let i=0;while(i<31&&b[i]===0)i++;return b.slice(i);}
+function evmAddressFromPriv(privBytes){
+  const P=ptMulE(bytesToBigIntE(privBytes));
+  const pub=concatBytes(bigIntToBytes32(P.x),bigIntToBytes32(P.y));
+  const lower=bytesToHex(keccak256(pub).slice(12));
+  const hashHex=bytesToHex(keccak256(utf8Bytes(lower)));
+  let out='0x';
+  for(let i=0;i<40;i++){const c=lower[i];out+=(parseInt(hashHex[i],16)>=8?c.toUpperCase():c);}
+  return out;
+}
+function ptMulE(k,Pt){
+  let R=null,Q=Pt||{x:SGX,y:SGY};k=smod(k,SN);
+  while(k>0n){if(k&1n)R=ptAddE(R,Q);Q=ptAddE(Q,Q);k>>=1n;}
+  return R;
+}
+/* HMAC-SHA256 (uses sha256 from the Accord script) + RFC 6979 */
+function hmacSha256(key,msg){
+  let k=key;if(k.length>64)k=sha256(k);
+  const kop=new Uint8Array(64).fill(0x5c),kip=new Uint8Array(64).fill(0x36);
+  for(let i=0;i<k.length;i++){kop[i]^=k[i];kip[i]^=k[i];}
+  return sha256(concatBytes(kop,sha256(concatBytes(kip,msg))));
+}
+function ecdsaSignE(privBytes,hashBytes){
+  const d=bytesToBigIntE(privBytes),z=bytesToBigIntE(hashBytes);
+  let h1=bigIntToBytes32(z>=SN?z-SN:z);
+  let v=new Uint8Array(32).fill(1),k=new Uint8Array(32).fill(0);
+  k=hmacSha256(k,concatBytes(concatBytes(v,new Uint8Array([0])),concatBytes(privBytes,h1)));
+  v=hmacSha256(k,v);
+  k=hmacSha256(k,concatBytes(concatBytes(v,new Uint8Array([1])),concatBytes(privBytes,h1)));
+  v=hmacSha256(k,v);
+  for(;;){
+    v=hmacSha256(k,v);
+    const cand=bytesToBigIntE(v);
+    if(cand>=1n&&cand<SN){
+      const P=ptMulE(cand);
+      const r=smod(P.x,SN);
+      if(r!==0n){
+        let s=smod(smodInv(cand,SN)*(z+r*d),SN);
+        if(s!==0n){
+          let recId=Number(P.y&1n);if(P.x>=SN)recId|=2;
+          if(s>SN/2n){s=SN-s;recId^=1;}
+          return {r:r,s:s,recId:recId};
+        }
+      }
+    }
+    k=hmacSha256(k,concatBytes(v,new Uint8Array([0])));
+    v=hmacSha256(k,v);
+  }
+}
+/* ---------- RLP + EIP-155 legacy signing ---------- */
+function rlpLenPrefix(len,off){
+  if(len<56)return new Uint8Array([off+len]);
+  const lb=bigIntToMinBytes(BigInt(len));
+  return concatBytes(new Uint8Array([off+55+lb.length]),lb);
+}
+function rlpEncode(item){
+  if(Array.isArray(item)){
+    let payload=new Uint8Array(0);
+    for(let i=0;i<item.length;i++)payload=concatBytes(payload,rlpEncode(item[i]));
+    return concatBytes(rlpLenPrefix(payload.length,0xc0),payload);
+  }
+  if(item.length===1&&item[0]<0x80)return item;
+  return concatBytes(rlpLenPrefix(item.length,0x80),item);
+}
+function signLegacyTx(privBytes,tx){
+  const chainId=BigInt(tx.chainId);
+  const base=[bigIntToMinBytes(BigInt(tx.nonce)),bigIntToMinBytes(BigInt(tx.gasPrice)),bigIntToMinBytes(BigInt(tx.gasLimit)),hexToBytes(tx.to),bigIntToMinBytes(BigInt(tx.value)),tx.data?hexToBytes(tx.data):new Uint8Array(0)];
+  const sighash=keccak256(rlpEncode(base.concat([bigIntToMinBytes(chainId),new Uint8Array(0),new Uint8Array(0)])));
+  const sig=ecdsaSignE(privBytes,sighash);
+  const v=chainId*2n+35n+BigInt(sig.recId);
+  const raw=rlpEncode(base.concat([bigIntToMinBytes(v),bigIntToMinBytes(sig.r),bigIntToMinBytes(sig.s)]));
+  return {raw:'0x'+bytesToHex(raw),hash:'0x'+bytesToHex(keccak256(raw))};
+}
+
+/* ---------- BSC networks + JSON-RPC ---------- */
+const BSC_NETS={
+  testnet:{key:'testnet',label:'BSC Testnet',chainId:97,rpc:'https://data-seed-prebsc-1-s1.binance.org:8545',explorer:'https://testnet.bscscan.com'},
+  mainnet:{key:'mainnet',label:'BSC Mainnet',chainId:56,rpc:'https://bsc-dataseed.binance.org',explorer:'https://bscscan.com'}
+};
+let evmNet=BSC_NETS.testnet;
+let evmWallet=null;           // {priv:Uint8Array, address}
+let evmDecimals=18;
+let evmDeployed=null;         // true / false / null (unknown)
+const evmActivity=[];
+let rpcSeq=1;
+async function rpcCall(method,params){
+  const res=await fetchTimeout(evmNet.rpc,{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({jsonrpc:'2.0',id:rpcSeq++,method:method,params:params||[]})},12000);
+  if(!res.ok)throw new Error('RPC HTTP '+res.status);
+  const j=await res.json();
+  if(j.error)throw new Error(j.error.message||'RPC error');
+  return j.result;
+}
+function isEvmAddress(s){return /^0x[0-9a-fA-F]{40}$/.test(String(s||'').trim());}
+function fmtUnits(base,dec){
+  base=BigInt(base||0);dec=dec||18;
+  const div=10n**BigInt(dec);
+  const whole=base/div,frac=base%div;
+  let w=whole.toString().replace(/\B(?=(\d{3})+(?!\d))/g,',');
+  if(frac===0n)return w;
+  return w+'.'+frac.toString().padStart(dec,'0').replace(/0+$/,'');
+}
+function parseUnitsE(str,dec){
+  str=String(str||'').trim();
+  if(!str)throw new Error('Enter an amount.');
+  if(!/^\d+(\.\d+)?$/.test(str))throw new Error('Amount must be a number like 12.5');
+  const dot=str.indexOf('.');
+  const whole=dot<0?str:str.slice(0,dot);
+  const frac=dot<0?'':str.slice(dot+1);
+  if(frac.length>dec)throw new Error('Too many decimal places — this token has '+dec+' decimals.');
+  return BigInt(whole)*(10n**BigInt(dec))+BigInt((frac+'0'.repeat(dec)).slice(0,dec));
+}
+function padAddr(a){return '000000000000000000000000'+String(a).replace(/^0x/i,'').toLowerCase();}
+function padUint(n){return n.toString(16).padStart(64,'0');}
+
+/* ---------- EVM wallet lifecycle ---------- */
+function setEvmWallet(priv){
+  if(priv.length!==32)throw new Error('Private key must be 32 bytes (64 hex characters).');
+  if(bytesToBigIntE(priv)===0n||bytesToBigIntE(priv)>=SN)throw new Error('Private key is out of range for secp256k1.');
+  evmWallet={priv:priv,address:evmAddressFromPriv(priv)};
+  $('evmNoWallet').style.display='none';
+  $('evmWalletView').style.display='block';
+  $('evmAddrOut').textContent=evmWallet.address;
+  $('evmNetName').textContent=evmNet.label+' · chain '+evmNet.chainId;
+  refreshEvm();
+}
+function lockEvmWallet(){
+  if(evmWallet&&evmWallet.priv)evmWallet.priv.fill(0);
+  evmWallet=null;
+  $('evmWalletView').style.display='none';
+  $('evmNoWallet').style.display='block';
+  $('evmBackupPanel').style.display='none';
+  showErr('evmSetupErr','');showErr('evmWalletErr','');
+}
+function evmKeyFileJSON(){
+  return JSON.stringify({type:'evm',private_key_hex:'0x'+bytesToHex(evmWallet.priv),address:evmWallet.address,network:'bsc'},null,2);
+}
+function downloadEvmKeyFile(){
+  if(!evmWallet)return;
+  const blob=new Blob([evmKeyFileJSON()],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='accord-evm-key-'+evmWallet.address.slice(0,10)+'.json';
+  document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},400);
+}
+$('evmSegCreate').addEventListener('click',function(){
+  $('evmSegCreate').classList.add('active');$('evmSegImport').classList.remove('active');
+  $('evmPaneCreate').style.display='block';$('evmPaneImport').style.display='none';
+});
+$('evmSegImport').addEventListener('click',function(){
+  $('evmSegImport').classList.add('active');$('evmSegCreate').classList.remove('active');
+  $('evmPaneImport').style.display='block';$('evmPaneCreate').style.display='none';
+});
+$('evmCreateBtn').addEventListener('click',function(){
+  showErr('evmSetupErr','');
+  try{
+    let priv;
+    do{priv=new Uint8Array(32);crypto.getRandomValues(priv);}while(bytesToBigIntE(priv)===0n||bytesToBigIntE(priv)>=SN);
+    setEvmWallet(priv);
+    $('evmPrivOut').textContent='0x'+bytesToHex(priv);
+    $('evmBackupPanel').style.display='block';
+    $('evmBackupPanel').scrollIntoView({behavior:'smooth',block:'center'});
+  }catch(e){showErr('evmSetupErr',e.message);}
+});
+$('evmBackupDoneBtn').addEventListener('click',function(){
+  $('evmPrivOut').textContent='';
+  $('evmBackupPanel').style.display='none';
+});
+$('evmCopyPrivBtn').addEventListener('click',function(){if(evmWallet)copyText('0x'+bytesToHex(evmWallet.priv),this);});
+$('evmImportBtn').addEventListener('click',function(){
+  showErr('evmSetupErr','');
+  try{
+    const t=$('evmImportText').value.trim();
+    if(!t)throw new Error('Paste a private key first.');
+    setEvmWallet(hexToBytes(t.replace(/\s+/g,'')));
+    $('evmImportText').value='';
+  }catch(e){showErr('evmSetupErr',e.message);}
+});
+$('evmCopyAddrBtn').addEventListener('click',function(){if(evmWallet)copyText(evmWallet.address,this);});
+$('evmDownloadKeyBtn').addEventListener('click',downloadEvmKeyFile);
+$('evmDownloadKeyBtn2').addEventListener('click',downloadEvmKeyFile);
+$('evmLockBtn').addEventListener('click',lockEvmWallet);
+$('evmRefreshBtn').addEventListener('click',function(){refreshEvm();});
+
+/* ---------- contract + balances ---------- */
+function contractAddr(){return $('evmContractInput').value.trim();}
+async function checkContract(){
+  const c=contractAddr();
+  evmDeployed=null;evmDecimals=18;
+  $('evmContractWarn').style.display='none';
+  if(!c){
+    $('evmContractState').textContent='No contract address set';
+    if(evmWallet)$('evmAcrdBal').textContent='0';
+    return false;
+  }
+  if(!isEvmAddress(c)){
+    $('evmContractState').textContent='Invalid address';
+    showErr('evmNetErr','That is not a valid 0x contract address.');
+    return false;
+  }
+  showErr('evmNetErr','');
+  const code=await rpcCall('eth_getCode',[c,'latest']);
+  if(!code||code==='0x'||code==='0x0'){
+    evmDeployed=false;
+    $('evmContractState').textContent='Not deployed on '+evmNet.label;
+    $('evmContractWarn').style.display='block';
+    if(evmWallet)$('evmAcrdBal').textContent='0';
+    return false;
+  }
+  evmDeployed=true;
+  $('evmContractState').textContent='Deployed · '+c.slice(0,8)+'…'+c.slice(-6);
+  try{
+    const d=await rpcCall('eth_call',[{to:c,data:'0x313ce567'},'latest']);
+    const dv=parseInt(d,16);
+    if(dv>0&&dv<=36)evmDecimals=dv;
+  }catch(e){/* keep default 18 */}
+  return true;
+}
+async function refreshEvm(){
+  $('evmRpcOut').textContent=evmNet.rpc;
+  try{
+    const blk=await rpcCall('eth_blockNumber',[]);
+    $('evmRpcStatus').textContent='Connected';
+    $('evmBlockOut').textContent=String(parseInt(blk,16));
+  }catch(e){
+    $('evmRpcStatus').textContent='Unreachable';
+    $('evmBlockOut').textContent='–';
+    showErr('evmNetErr','Could not reach the BSC RPC at '+evmNet.rpc+'. Check your connection and try again.');
+    return;
+  }
+  await checkContract();
+  if(!evmWallet)return;
+  try{
+    const bnb=await rpcCall('eth_getBalance',[evmWallet.address,'latest']);
+    $('evmBnbBal').textContent=fmtUnits(BigInt(bnb),18);
+  }catch(e){$('evmBnbBal').textContent='–';}
+  if(evmDeployed){
+    try{
+      const res=await rpcCall('eth_call',[{to:contractAddr(),data:'0x70a08231'+padAddr(evmWallet.address)},'latest']);
+      $('evmAcrdBal').textContent=fmtUnits(BigInt(res||'0x0'),evmDecimals);
+    }catch(e){$('evmAcrdBal').textContent='–';}
+  }else if(evmDeployed===false){
+    $('evmAcrdBal').textContent='0';
+  }
+}
+$('evmCheckContractBtn').addEventListener('click',function(){refreshEvm();});
+$('evmContractInput').addEventListener('change',function(){refreshEvm();});
+$('evmNetSelect').addEventListener('change',function(){
+  evmNet=BSC_NETS[this.value]||BSC_NETS.testnet;
+  $('evmNetName').textContent=evmNet.label+' · chain '+evmNet.chainId;
+  $('evmFaucetNote').style.display=evmNet.key==='testnet'?'block':'none';
+  if(evmWallet){$('evmBnbBal').textContent='–';$('evmAcrdBal').textContent='–';}
+  refreshEvm();
+});
+
+/* ---------- send ACRD (BEP-20 transfer) ---------- */
+function drawEvmActivity(){
+  const list=$('evmActivityList');
+  if(!evmActivity.length){list.innerHTML='<div class="empty">Nothing sent yet this session.</div>';return;}
+  list.innerHTML='';
+  evmActivity.forEach(function(en){
+    const div=document.createElement('div');div.className='item';
+    const chipCls=en.status==='confirmed'?'confirmed':(en.status==='failed'?'failed':'pending');
+    div.innerHTML='<div class="head"><span class="title">ACRD transfer · '+esc(evmNet.label)+'</span>'
+      +'<span class="chip '+chipCls+'">'+esc(en.status)+(en.status==='confirmed'&&en.block!=null?' · block '+en.block:'')+'</span></div>'
+      +'<div class="meta">'+esc(en.summary)+'<br/>Tx: '+esc(en.hash)+'</div>';
+    const btns=document.createElement('div');btns.className='btnrow';
+    const a=document.createElement('a');
+    a.href=evmNet.explorer+'/tx/'+en.hash;a.target='_blank';a.rel='noopener';
+    a.textContent='View on BscScan';a.style.cssText='display:inline-flex;align-items:center;min-height:2.25rem;font-size:13px;font-weight:600';
+    btns.appendChild(a);
+    const b=document.createElement('button');b.type='button';b.className='small';b.textContent='Copy tx hash';
+    b.addEventListener('click',function(){copyText(en.hash,b);});
+    btns.appendChild(b);
+    div.appendChild(btns);
+    list.appendChild(div);
+  });
+}
+async function pollEvmTx(entry,hash){
+  for(let i=0;i<40;i++){
+    await new Promise(function(r){setTimeout(r,3000);});
+    try{
+      const rcpt=await rpcCall('eth_getTransactionReceipt',[hash]);
+      if(rcpt){
+        entry.block=parseInt(rcpt.blockNumber,16);
+        entry.status=(rcpt.status==='0x1')?'confirmed':'failed';
+        drawEvmActivity();
+        if(entry.status==='confirmed')showOk('evmSendOk','Confirmed in block '+entry.block+'. Tx hash: '+hash);
+        else showErr('evmSendErr','Transaction was mined but reverted. Tx hash: '+hash);
+        refreshEvm();
+        return;
+      }
+    }catch(e){/* keep polling */}
+  }
+  entry.summary+=' — still pending after two minutes; check BscScan.';
+  drawEvmActivity();
+}
+$('evmSendBtn').addEventListener('click',async function(){
+  showErr('evmSendErr','');showOk('evmSendOk','');
+  const btn=this;
+  if(!evmWallet){showErr('evmSendErr','Create or import an EVM wallet first.');return;}
+  const c=contractAddr();
+  if(!isEvmAddress(c)){showErr('evmSendErr','Set a valid ACRD contract address above first.');return;}
+  const to=$('evmTxTo').value.trim();
+  if(!isEvmAddress(to)){showErr('evmSendErr','Recipient must be a valid 0x address.');return;}
+  if(to.toLowerCase()===evmWallet.address.toLowerCase()){showErr('evmSendErr','Recipient is your own address — use a different recipient.');return;}
+  let amount;
+  try{amount=parseUnitsE($('evmTxAmount').value,evmDecimals);}catch(e){showErr('evmSendErr',e.message);return;}
+  if(amount<=0n){showErr('evmSendErr','Amount must be more than 0.');return;}
+  const origText=btn.textContent;
+  btn.disabled=true;btn.innerHTML='<span class="spin"></span>Checking contract…';
+  try{
+    const deployed=await checkContract();
+    if(!deployed){
+      $('evmContractWarn').style.display='block';
+      throw new Error('The ACRD contract is not deployed at '+c+' on '+evmNet.label+' yet — there is nothing to transfer. Deploy it first (see the deploy guide), then paste the real contract address.');
+    }
+    /* real balance check via eth_call balanceOf */
+    const balRes=await rpcCall('eth_call',[{to:c,data:'0x70a08231'+padAddr(evmWallet.address)},'latest']);
+    const bal=BigInt(balRes||'0x0');
+    if(bal<amount)throw new Error('Insufficient ACRD balance: you have '+fmtUnits(bal,evmDecimals)+' ACRD on '+evmNet.label+'.');
+    const bnbRes=await rpcCall('eth_getBalance',[evmWallet.address,'latest']);
+    if(BigInt(bnbRes||'0x0')===0n)throw new Error('You have 0 BNB on '+evmNet.label+' — gas is paid in BNB, so this transaction cannot be sent.'+(evmNet.key==='testnet'?' Get free tBNB from the faucet linked above.':''));
+    btn.innerHTML='<span class="spin"></span>Signing &amp; broadcasting…';
+    const data='0xa9059cbb'+padAddr(to)+padUint(amount);
+    const nonceHex=await rpcCall('eth_getTransactionCount',[evmWallet.address,'pending']);
+    const gasPriceHex=await rpcCall('eth_gasPrice',[]);
+    let gasLimit=100000n;
+    try{
+      const est=await rpcCall('eth_estimateGas',[{from:evmWallet.address,to:c,data:data,value:'0x0'}]);
+      gasLimit=BigInt(est)*120n/100n+5000n;
+    }catch(e){/* fall back to 100k */}
+    const signed=signLegacyTx(evmWallet.priv,{
+      nonce:BigInt(nonceHex),gasPrice:BigInt(gasPriceHex),gasLimit:gasLimit,
+      to:c,value:0n,data:data,chainId:evmNet.chainId
+    });
+    const sentHash=await rpcCall('eth_sendRawTransaction',[signed.raw]);
+    const entry={hash:sentHash,status:'pending',block:null,
+      summary:'Send '+fmtUnits(amount,evmDecimals)+' ACRD to '+to};
+    evmActivity.unshift(entry);
+    drawEvmActivity();
+    showOk('evmSendOk','Broadcast to '+evmNet.label+' — waiting for confirmation. Tx hash: '+sentHash);
+    $('evmTxAmount').value='';
+    pollEvmTx(entry,sentHash);
+  }catch(e){
+    showErr('evmSendErr',e.message||String(e));
+  }finally{
+    btn.disabled=false;btn.textContent=origText;
+  }
+});
+
+/* ---------- network switch ---------- */
+let mode='accord';
+function setMode(m){
+  mode=m;
+  $('netAccordBtn').classList.toggle('active',m==='accord');
+  $('netEvmBtn').classList.toggle('active',m==='evm');
+  $('accordMode').style.display=m==='accord'?'block':'none';
+  $('evmMode').style.display=m==='evm'?'block':'none';
+  if(m==='evm'){
+    setPill('','BSC · '+evmNet.label+' · chain '+evmNet.chainId);
+    refreshEvm();
+  }else{
+    checkNode();
+  }
+}
+$('netAccordBtn').addEventListener('click',function(){setMode('accord');});
+$('netEvmBtn').addEventListener('click',function(){setMode('evm');});
+</script>
+</body>
+</html>
