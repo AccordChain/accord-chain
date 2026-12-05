@@ -395,6 +395,51 @@
   }
   .node-note strong{color:var(--ink)}
 
+  /* ---------- Node status ---------- */
+  .ns-card{
+    border:1px solid var(--line);border-radius:var(--radius);background:var(--paper);padding:28px 30px;
+  }
+  @media (max-width:640px){.ns-card{padding:22px 20px}}
+  .ns-notice{
+    border:1px solid var(--warn-line);background:var(--warn-bg);color:var(--warn-ink);
+    border-radius:8px;padding:16px 18px;font-size:15.5px;margin-bottom:22px;
+  }
+  .ns-notice strong{color:inherit}
+  .ns-notice.is-live{border-color:var(--line);background:var(--accent-soft);color:var(--accent-strong)}
+  .ns-controls{display:flex;flex-wrap:wrap;gap:14px;align-items:end;margin-bottom:8px}
+  .ns-controls label{display:block;font-size:14px;font-weight:600;color:var(--ink);flex:1 1 320px}
+  .ns-controls input{
+    display:block;width:100%;margin-top:6px;padding:11px 12px;min-height:48px;
+    border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);
+    font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:15px;font-weight:400;
+  }
+  .ns-controls .btn{flex:none}
+  .ns-meta{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:14px 0 20px;font-size:14px;color:var(--muted)}
+  .ns-badge{
+    display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;letter-spacing:0.07em;
+    text-transform:uppercase;border-radius:999px;padding:7px 13px;min-height:34px;border:1px solid var(--line);
+  }
+  .ns-badge::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+  .ns-badge.sample{background:var(--warn-bg);color:var(--warn-ink);border-color:var(--warn-line)}
+  .ns-badge.online{background:var(--accent-soft);color:var(--accent-strong)}
+  .ns-badge.offline{background:#fdecea;color:#8a1f1a;border-color:#f0c4c0}
+  @media (prefers-color-scheme: dark){.ns-badge.offline{background:#3a1714;color:#f2b8b5;border-color:#6b2a24}}
+  .ns-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  @media (max-width:900px){.ns-grid{grid-template-columns:1fr 1fr}}
+  @media (max-width:480px){.ns-grid{grid-template-columns:1fr}}
+  .ns-metric{border:1px solid var(--line);border-radius:8px;padding:16px 18px;background:var(--wash)}
+  .ns-metric span{display:block;font-size:12px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+  .ns-metric b{display:block;font-size:19px;color:var(--ink);font-weight:600;line-height:1.25;word-break:break-word}
+  .ns-metric small{display:block;font-size:12.5px;color:var(--muted);margin-top:4px}
+  .ns-msg{min-height:24px;font-size:14.5px;margin-top:16px;color:var(--muted)}
+  .ns-msg:empty{min-height:0;margin-top:0}
+  .ns-verify{margin-top:20px;font-size:15px;max-width:900px}
+  .ns-verify code{
+    font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:13.5px;background:var(--wash);
+    border:1px solid var(--line);border-radius:5px;padding:2px 7px;white-space:nowrap;
+  }
+  @media (max-width:640px){.ns-verify code{white-space:normal;word-break:break-all}}
+
   /* ---------- Community ---------- */
   .community{background:var(--wash)}
   .channels{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
@@ -706,6 +751,7 @@
       <a href="#network">Network</a>
       <a href="#token">ACRD</a>
       <a href="#node-pricing">Node pricing</a>
+      <a href="#node-status">Node status</a>
       <a href="https://accordchain.github.io/accord-chain/wallet/" target="_blank" rel="noopener noreferrer">Wallet</a>
       <a href="#community">Community</a>
       <a href="#roadmap">Roadmap</a>
@@ -1012,6 +1058,45 @@
       </div>
       <p class="node-note"><strong>Running it yourself costs $0.</strong> Self-hosting an Accord node on a free Oracle VPS costs nothing — these prices are for managed Accord node hosting, where the team runs and maintains the node for you. Payment is arranged with the team; no payment is collected on this page.</p>
       <p class="node-note"><strong>Node limits.</strong> Minimum 1 node per person, maximum 5 nodes per person — and at most 1 of those 5 can be a validator node that earns block rewards; the rest are relay nodes. So no single person can control the chain.</p>
+    </div>
+  </section>
+
+  <!-- ============ NODE STATUS ============ -->
+  <section id="node-status">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="label">Node status</span>
+        <h2>Check if the nodes are working — live</h2>
+        <p>Any client can check a node directly from this page. Enter a node address below and press Refresh — the card asks that node&rsquo;s <span class="mono">/status</span> endpoint and shows what it reports. No need to take anyone&rsquo;s word for it.</p>
+      </div>
+      <div class="ns-card" id="nsCard">
+        <div class="ns-notice" id="nsNotice" role="status">
+          <strong>No public node is live yet</strong> — the status below is a sample of what clients will see once the VPS node is online.
+        </div>
+        <div class="ns-controls">
+          <label>Node URL
+            <input type="url" id="nsUrl" value="http://127.0.0.1:8001" placeholder="http://127.0.0.1:8001" spellcheck="false" autocomplete="off" />
+          </label>
+          <button class="btn btn-dark" type="button" id="nsRefresh">Refresh</button>
+        </div>
+        <p style="font-size:13.5px;color:var(--muted)">Paste your public node URL to check it, for example <span class="mono">http://&lt;VPS-IP&gt;:8001</span>. The default checks a node running on this device.</p>
+        <div class="ns-meta">
+          <span class="ns-badge sample" id="nsBadge">Sample data</span>
+          <span>Last checked: <span class="mono" id="nsLastCheck">Not checked yet</span></span>
+        </div>
+        <div class="ns-grid" aria-label="Node status details">
+          <div class="ns-metric"><span>Connection</span><b id="nsOnline">Offline — sample</b><small id="nsOnlineNote">No live node reached yet</small></div>
+          <div class="ns-metric"><span>Chain ID</span><b class="mono" id="nsChain">accord-mainnet-1</b><small>Sample value</small></div>
+          <div class="ns-metric"><span>Block height</span><b class="mono" id="nsHeight">128,540</b><small>Sample value</small></div>
+          <div class="ns-metric"><span>Validators</span><b id="nsValidators">3</b><small>Sample value</small></div>
+          <div class="ns-metric"><span>Mempool</span><b id="nsMempool">0 transactions</b><small>Sample value</small></div>
+          <div class="ns-metric"><span>Block time</span><b id="nsBlockTime">1s</b><small>Sample value</small></div>
+          <div class="ns-metric"><span>Block reward</span><b id="nsReward">5 ACRD</b><small>Per block, paid to its producer</small></div>
+          <div class="ns-metric"><span>Rewards earned by this node</span><b id="nsRewardsEarned">214,230 ACRD</b><small>Sample value</small></div>
+        </div>
+        <p class="ns-msg" id="nsMsg" role="status" aria-live="polite"></p>
+      </div>
+      <p class="ns-verify">Verify a node yourself, without this page: run <code>curl http://&lt;node&gt;:8001/status</code> to see its live status and <code>curl http://&lt;node&gt;:8001/validate</code> to validate its chain. Every block is signed by its validator and the chain can be replayed from genesis, so anyone can check the full history independently.</p>
     </div>
   </section>
 
@@ -1581,6 +1666,102 @@
       }
     });
 
+    // Node status — live check against a node's /status endpoint
+    var nsUrl = document.getElementById('nsUrl');
+    var nsRefresh = document.getElementById('nsRefresh');
+    var nsBadge = document.getElementById('nsBadge');
+    var nsNotice = document.getElementById('nsNotice');
+    var nsLastCheck = document.getElementById('nsLastCheck');
+    var nsMsg = document.getElementById('nsMsg');
+    var nsOnline = document.getElementById('nsOnline');
+    var nsOnlineNote = document.getElementById('nsOnlineNote');
+    function nsFmt(n){
+      var num = Number(n);
+      return isNaN(num) ? String(n) : num.toLocaleString('en-US');
+    }
+    function nsPick(obj, keys){
+      for (var i = 0; i < keys.length; i++) {
+        if (obj && obj[keys[i]] !== undefined && obj[keys[i]] !== null && obj[keys[i]] !== '') return obj[keys[i]];
+      }
+      return null;
+    }
+    function nsSet(id, val){
+      var el = document.getElementById(id);
+      if (el && val !== null && val !== undefined) el.textContent = val;
+    }
+    function nsCheckedTime(){
+      try { return new Date().toLocaleString('en-GB', {day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit'}); }
+      catch(e) { return new Date().toLocaleString(); }
+    }
+    function nsCheck(){
+      if (!nsUrl) return;
+      var base = (nsUrl.value || '').trim().replace(/\/+$/, '');
+      if (!base) { nsMsg.textContent = 'Enter a node URL first — for example http://127.0.0.1:8001.'; return; }
+      if (!/^https?:\/\//i.test(base)) base = 'http://' + base;
+      nsRefresh.disabled = true;
+      nsRefresh.textContent = 'Checking…';
+      nsMsg.textContent = 'Checking ' + base + '/status …';
+      var ctrl = ('AbortController' in window) ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 6000) : null;
+      fetch(base + '/status', ctrl ? {signal: ctrl.signal} : {})
+        .then(function(res){
+          if (timer) clearTimeout(timer);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.json();
+        })
+        .then(function(data){
+          var d = (data && data.status && typeof data.status === 'object') ? data.status : (data || {});
+          var chain = nsPick(d, ['chain_id','chainId','chain','network','chainID']);
+          var height = nsPick(d, ['height','block_height','blockHeight','tip_height','latest_block']);
+          var vals = nsPick(d, ['validators','validator_count','num_validators','validatorCount']);
+          if (Array.isArray(vals)) vals = vals.length;
+          else if (vals && typeof vals === 'object') vals = Object.keys(vals).length;
+          var mempool = nsPick(d, ['mempool_size','mempool','mempoolSize','pending_txs','pending','mempool_count']);
+          if (Array.isArray(mempool)) mempool = mempool.length;
+          var btime = nsPick(d, ['block_time','block_time_seconds','blockTime','block_time_sec']);
+          var reward = nsPick(d, ['block_reward','block_reward_acrd','blockReward','reward_acrd','reward']);
+          var earned = nsPick(d, ['rewards_earned_acrd','rewards_earned','rewardsEarned','total_rewards_acrd','rewards','earned_acrd']);
+          if (earned && typeof earned === 'object') {
+            var valsArr = Object.keys(earned).map(function(k){ return Number(earned[k]); }).filter(function(n){ return !isNaN(n); });
+            earned = valsArr.length ? valsArr.reduce(function(a,b){ return a+b; }, 0) : null;
+          }
+          if (chain !== null) nsSet('nsChain', String(chain));
+          if (height !== null) nsSet('nsHeight', nsFmt(height));
+          if (vals !== null) nsSet('nsValidators', nsFmt(vals));
+          if (mempool !== null) nsSet('nsMempool', nsFmt(mempool) + ' transactions');
+          if (btime !== null) nsSet('nsBlockTime', (typeof btime === 'number' ? btime + 's' : String(btime)));
+          if (reward !== null) nsSet('nsReward', nsFmt(reward) + ' ACRD');
+          if (earned !== null) nsSet('nsRewardsEarned', nsFmt(earned) + ' ACRD');
+          nsOnline.textContent = 'Online';
+          nsOnlineNote.textContent = 'Live data from ' + base;
+          nsBadge.textContent = 'Online — live';
+          nsBadge.className = 'ns-badge online';
+          nsNotice.className = 'ns-notice is-live';
+          nsNotice.innerHTML = '<strong>Live node responding.</strong> The values below were just reported by ' + base.replace(/</g,'&lt;') + ' — this is live data, not a sample.';
+          nsLastCheck.textContent = nsCheckedTime();
+          nsMsg.textContent = 'Node is online — live status loaded from ' + base + '/status.';
+        })
+        .catch(function(){
+          if (timer) clearTimeout(timer);
+          nsOnline.textContent = 'Offline';
+          nsOnlineNote.textContent = 'Could not reach ' + base;
+          nsBadge.textContent = 'Offline — sample data';
+          nsBadge.className = 'ns-badge offline';
+          nsNotice.className = 'ns-notice';
+          nsNotice.innerHTML = '<strong>No public node is live yet</strong> — the status below is a sample of what clients will see once the VPS node is online.';
+          nsLastCheck.textContent = nsCheckedTime();
+          nsMsg.textContent = 'Could not reach ' + base + '/status — the node may be offline, or the browser blocked the request. The values above remain the labelled sample.';
+        })
+        .finally(function(){
+          nsRefresh.disabled = false;
+          nsRefresh.textContent = 'Refresh';
+        });
+    }
+    if (nsRefresh) nsRefresh.addEventListener('click', nsCheck);
+    if (nsUrl) nsUrl.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); nsCheck(); } });
+    // Try one live check on load; if it fails the card stays on the labelled sample.
+    if (nsUrl) { try { nsCheck(); } catch(e) {} }
+
     /* ================= Motion layer ================= */
     var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var finePointer = window.matchMedia('(pointer: fine)').matches;
@@ -1603,7 +1784,7 @@
     var revealEls = document.querySelectorAll(
       '.section-head, .problem-copy, .pain-list li, .module, .sim, .demo-note,' +
       ' .spec-grid > div, .channel, .road li, .verify-item, .not-panel, .pilot-grid > div, details.faq, .notice,' +
-      ' .node-card, .node-note'
+      ' .node-card, .node-note, .ns-card, .ns-verify'
     );
     revealEls.forEach(function(el, i){
       el.classList.add('reveal');
