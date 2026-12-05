@@ -24,6 +24,8 @@ Running a node yourself on a free Oracle VPS costs **$0**. If you want Accord to
 
 Every tier earns the same block reward — 5 ACRD per block produced — when the node is a validator. Faster tiers sync faster, handle more transactions and stay up more reliably, so they miss fewer turns and earn more consistently. Payment is arranged directly with the AccordChain team; no payment is collected on the website.
 
+**Node limits:** minimum **1 node per person**, maximum **5 nodes per person** — and at most **1 of those 5 can be a validator node** that earns block rewards; the rest are relay nodes. This is so no single person can control the chain.
+
 ## Who can earn
 
 Accord is **permissioned Proof-of-Authority**: only addresses listed as validators in the genesis can produce blocks. Anyone can run a node, but only validators earn.
