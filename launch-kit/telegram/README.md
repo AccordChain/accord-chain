@@ -1,0 +1,80 @@
+# Telegram — Accord testnet airdrop bot
+
+**Cost: $0.** python-telegram-bot and python-dotenv are free and open-source. No paid Telegram features. The bot only hands out **testnet ACRD, which has no monetary value**.
+
+## What it does
+
+| Command | What happens |
+|---|---|
+| `/start` | Welcome + testnet disclaimer |
+| `/airdrop` | Guided flow: paste Accord address → give X handle → do 4 tasks → `/claim` |
+| `/newaddress` | Generate a free testnet address from your local Accord node |
+| `/tasks` | Your 4 tasks + progress (channel/group auto-verified when IDs are set in `.env`) |
+| `/claim` | Checks tasks + anti-sybil rules, then calls the testnet faucet |
+| `/status` | Your address, X handle, claim status, on-chain balance |
+| `/stats` | Admin only: registered users / claims paid / claims today |
+| `/help` | Command list |
+
+**Airdrop tasks (all 4, in `airdrop_core.py`):**
+1. Join the Accord Telegram channel
+2. Join the Accord Telegram community group
+3. Follow @AccordChain on X and give your handle
+4. Repost the pinned launch post on X
+
+**Anti-sybil (enforced in `airdrop_core.py`, SQLite `airdrop.db`):** 1 claim per Telegram user, 1 claim per Accord address, daily cap (default 500/day, `AIRDROP_DAILY_CAP`).
+
+**Honest verification limits — read this before you promise anything:**
+- Channel / group joins are verified automatically via `get_chat_member` **only** when `TELEGRAM_CHANNEL_ID` / `TELEGRAM_GROUP_ID` are set. Until then the bot records self-confirmation and you should spot-check manually.
+- X follows / reposts **cannot** be verified from Telegram. The bot records the X handle and flags it "pending manual review". Never tell users their X follow was verified when it wasn't.
+
+## Setup — $0, ~15 minutes
+
+```bash
+cd ~/workspace/accord-community/telegram
+cp .env.example .env
+# Edit .env: paste your bot token (see step 1 below)
+
+# Use the shared venv (already has python-telegram-bot 21.6), or:
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+
+# 1. Start the Accord testnet node first (the bot's faucet needs it):
+#    cd ~/workspace/accord-chain && ./run_single.sh
+#    Dashboard: http://127.0.0.1:8001/
+
+# 2. Run the bot:
+../.venv/bin/python airdrop_bot.py
+# (or .venv/bin/python airdrop_bot.py if you made a local venv)
+```
+
+### Step 1 — create the free Telegram accounts (david does this himself)
+
+1. On Telegram, talk to **@BotFather** (free) → `/newbot` → name it `Accord Airdrop Bot` → copy the token into `.env` as `TELEGRAM_BOT_TOKEN`.
+2. Create a **channel** `AccordChain` (announcements only) and a **group** `AccordChainChat` (community chat) — both free. Paste their URLs into `.env`, and optionally their IDs into `TELEGRAM_CHANNEL_ID` / `TELEGRAM_GROUP_ID` for auto-verification.
+3. Pin a welcome post in the channel (use the copy in `../twitter/launch-kit.md` — the pinned post works on Telegram too).
+
+### Step 2 — test it (no token needed)
+
+```bash
+cd ~/workspace/accord-community/telegram
+python3 test_airdrop.py
+# Expected: 8 tests, all OK — address validation, duplicate-address block,
+# tasks gating the claim, one-claim-only, daily cap, faucet parsing, faucet-down handling.
+```
+
+### Step 3 — live smoke test (with your token + node running)
+
+1. Start the node, then start the bot.
+2. In Telegram, open your bot → `/start` → `/newaddress` → copy the address.
+3. `/airdrop` → paste the address → give an X handle → `/tasks` → `/claim`.
+4. Expected: `🎉 Airdrop sent! 100 testnet ACRD`, with a tx hash. Check it: `/status`, or `GET http://127.0.0.1:8001/balance/<address>`.
+5. Run `/airdrop` + `/claim` again — it must refuse ("already claimed").
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `airdrop_bot.py` | Telegram bot (python-telegram-bot v21, async) |
+| `airdrop_core.py` | Pure-stdlib logic: address validation, SQLite store, tasks, claims, faucet client |
+| `test_airdrop.py` | Unit tests — no token, no network |
+| `requirements.txt` | `python-telegram-bot==21.6`, `python-dotenv==1.0.1` |
+| `.env.example` | All config placeholders — copy to `.env`, never commit a real `.env` |
