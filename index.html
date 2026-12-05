@@ -363,6 +363,38 @@
   .wallet-callout p{font-size:16px;max-width:700px}
   .wallet-callout .btn{flex:none}
 
+  /* ---------- Node pricing ---------- */
+  .node-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+  @media (max-width:1020px){.node-grid{grid-template-columns:1fr 1fr}}
+  @media (max-width:560px){.node-grid{grid-template-columns:1fr}}
+  .node-card{
+    border:1px solid var(--line);border-radius:var(--radius);padding:28px;background:var(--paper);
+    display:flex;flex-direction:column;position:relative;
+    transition:transform .35s cubic-bezier(.16,.8,.26,1),box-shadow .35s ease,border-color .35s ease;will-change:transform;
+  }
+  .node-card:hover{box-shadow:0 16px 38px rgba(10,22,40,0.13);border-color:rgba(14,122,99,0.45)}
+  .node-card h3{font-size:21px;margin-bottom:10px;transition:color .25s ease}
+  .node-card:hover h3{color:var(--accent-strong)}
+  .node-card.featured{border-color:var(--gold);box-shadow:0 14px 34px rgba(201,162,75,0.18)}
+  .node-card.featured:hover{border-color:var(--gold)}
+  .node-badge{
+    position:absolute;top:-13px;left:24px;background:var(--gold);color:#241a02;
+    font-size:11.5px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;
+    padding:5px 11px;border-radius:999px;
+  }
+  .node-price{display:flex;align-items:baseline;gap:7px;margin-bottom:18px}
+  .node-price b{font-family:"Source Serif 4",serif;font-size:42px;color:var(--ink);line-height:1;font-weight:600}
+  .node-price span{font-size:14.5px;color:var(--muted)}
+  .node-card ul{list-style:none;margin:0;padding:0;font-size:15px}
+  .node-card li{padding:9px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start}
+  .node-card li:last-child{border-bottom:none}
+  .node-card li::before{content:"✓";color:var(--accent);font-weight:700;flex:none}
+  .node-note{
+    margin-top:28px;font-size:15px;color:var(--muted);max-width:860px;
+    border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;background:var(--wash);
+  }
+  .node-note strong{color:var(--ink)}
+
   /* ---------- Community ---------- */
   .community{background:var(--wash)}
   .channels{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
@@ -673,6 +705,7 @@
       <a href="#demo">How it works</a>
       <a href="#network">Network</a>
       <a href="#token">ACRD</a>
+      <a href="#node-pricing">Node pricing</a>
       <a href="https://accordchain.github.io/accord-chain/wallet/" target="_blank" rel="noopener noreferrer">Wallet</a>
       <a href="#community">Community</a>
       <a href="#roadmap">Roadmap</a>
@@ -915,6 +948,65 @@
     </div>
   </section>
 
+  <!-- ============ NODE PRICING ============ -->
+  <section id="node-pricing">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="label">Node pricing</span>
+        <h2>Run an Accord node — priced by speed</h2>
+        <p>Managed Accord node hosting, in four tiers priced by performance. Every tier runs the Accord node software, and every tier earns <strong>5 ACRD for each block it produces</strong> when it runs as a validator.</p>
+      </div>
+      <div class="node-grid">
+        <article class="node-card">
+          <h3>Node Starter</h3>
+          <p class="node-price"><b>$5</b><span>/ month</span></p>
+          <ul>
+            <li>1 vCPU · 2 GB RAM</li>
+            <li>50 GB SSD</li>
+            <li>Relay node</li>
+            <li>Up to 100 tx/s</li>
+            <li>99% uptime</li>
+          </ul>
+        </article>
+        <article class="node-card">
+          <h3>Node Plus</h3>
+          <p class="node-price"><b>$25</b><span>/ month</span></p>
+          <ul>
+            <li>2 vCPU · 4 GB RAM</li>
+            <li>100 GB SSD</li>
+            <li>Up to 500 tx/s</li>
+            <li>99.5% uptime</li>
+          </ul>
+        </article>
+        <article class="node-card featured">
+          <span class="node-badge">Validator-ready</span>
+          <h3>Node Pro</h3>
+          <p class="node-price"><b>$50</b><span>/ month</span></p>
+          <ul>
+            <li>4 vCPU · 8 GB RAM</li>
+            <li>200 GB SSD</li>
+            <li>Validator-ready</li>
+            <li>Up to 1,000 tx/s</li>
+            <li>99.9% uptime</li>
+          </ul>
+        </article>
+        <article class="node-card">
+          <h3>Node Max</h3>
+          <p class="node-price"><b>$100</b><span>/ month</span></p>
+          <ul>
+            <li>8 vCPU · 16 GB RAM</li>
+            <li>400 GB NVMe</li>
+            <li>Fastest sync</li>
+            <li>Priority support</li>
+            <li>99.9% uptime</li>
+          </ul>
+        </article>
+      </div>
+      <p class="node-note"><strong>Running it yourself costs $0.</strong> Self-hosting an Accord node on a free Oracle VPS costs nothing — these prices are for managed Accord node hosting, where the team runs and maintains the node for you. Payment is arranged with the team; no payment is collected on this page.</p>
+      <p class="node-note"><strong>Node limits.</strong> Minimum 1 node per person, maximum 5 nodes per person — and at most 1 of those 5 can be a validator node that earns block rewards; the rest are relay nodes. So no single person can control the chain.</p>
+    </div>
+  </section>
+
   <!-- ============ COMMUNITY ============ -->
   <section class="community" id="community">
     <div class="wrap">
@@ -1011,7 +1103,7 @@
           <div>
             <span class="score">go vet clean · go test 8/8 passed</span>
             <h3>Go mainnet — original code</h3>
-            <p>The Accord mainnet (chain ID <span class="mono">accord-mainnet-1</span>) is written from scratch in Go using only the standard library, with Ed25519-signed transactions. The full test suite passes and the code is vet-clean. Public code: <a href="https://github.com/AccordChain/accord-chain">github.com/AccordChain/accord-chain</a> (mainnet code in mainnet/).</p>
+            <p>The Accord mainnet (chain ID <span class="mono">accord-mainnet-1</span>) is written from scratch in Go using only the standard library, with Ed25519-signed transactions. The full test suite passes and the code is vet-clean.</p>
           </div>
         </article>
         <article class="verify-item">
@@ -1501,7 +1593,8 @@
     // Scroll reveals with stagger
     var revealEls = document.querySelectorAll(
       '.section-head, .problem-copy, .pain-list li, .module, .sim, .demo-note,' +
-      ' .spec-grid > div, .channel, .road li, .verify-item, .not-panel, .pilot-grid > div, details.faq, .notice'
+      ' .spec-grid > div, .channel, .road li, .verify-item, .not-panel, .pilot-grid > div, details.faq, .notice,' +
+      ' .node-card, .node-note'
     );
     revealEls.forEach(function(el, i){
       el.classList.add('reveal');
@@ -1613,7 +1706,7 @@
 
     // Subtle 3D tilt on cards (fine pointers only)
     if (finePointer && !reduced) {
-      document.querySelectorAll('.channel, .perf-item').forEach(function(card){
+      document.querySelectorAll('.channel, .perf-item, .node-card').forEach(function(card){
         card.addEventListener('mousemove', function(e){
           var r = card.getBoundingClientRect();
           var x = (e.clientX - r.left) / r.width - 0.5;
