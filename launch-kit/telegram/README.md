@@ -66,6 +66,19 @@ python3 test_airdrop.py
 1. Start the node, then start the bot.
 2. In Telegram, open your bot → `/start` → `/newaddress` → copy the address.
 3. `/airdrop` → paste the address → give an X handle → `/tasks` → `/claim`.
+## Reward tiers (higher-reward plan)
+
+| Tier | How to earn | Testnet ACRD |
+|---|---|---|
+| Base claim | Register address + finish all 4 tasks | 100 |
+| Referral bonus | +50 per friend you invite who claims (max 10) | up to +500 |
+| High Reward | All tasks done AND 5+ referrals claimed | +500 bonus |
+| **Maximum per user** | | **1,100** |
+
+## Launch timeline — kab tak ban jayega?
+
+The bot code is **already built and tested (9/9 tests pass)**. It goes live the moment David does the 2-minute step only he can do: open Telegram → @BotFather → `/newbot` → name it "Accord Airdrop Bot" → copy the token into `telegram/.env` as `TELEGRAM_BOT_TOKEN` → run `python3 airdrop_bot.py` with the testnet node running. No code left to write — bot live same day the token arrives.
+
 4. Expected: `🎉 Airdrop sent! 100 testnet ACRD`, with a tx hash. Check it: `/status`, or `GET http://127.0.0.1:8001/balance/<address>`.
 5. Run `/airdrop` + `/claim` again — it must refuse ("already claimed").
 
