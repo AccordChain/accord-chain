@@ -11,6 +11,19 @@
 - Check your earnings any time: `curl http://<node>:8001/status` shows `block_reward_acrd` and `rewards_earned_acrd` for that node. Your balance is at `/balance/<your-address>`.
 - There are **no transaction fees in v1.1** (fee must be 0). Rewards come only from block production.
 
+## Node pricing — $5 to $100/month by speed
+
+Running a node yourself on a free Oracle VPS costs **$0**. If you want Accord to host the node for you, managed node hosting is priced by speed:
+
+| Plan | Price | Specs | Speed | Uptime |
+|---|---|---|---|---|
+| Node Starter | $5/mo | 1 vCPU, 2 GB RAM, 50 GB SSD | up to 100 tx/s (relay node) | 99% |
+| Node Plus | $25/mo | 2 vCPU, 4 GB RAM, 100 GB SSD | up to 500 tx/s | 99.5% |
+| Node Pro | $50/mo | 4 vCPU, 8 GB RAM, 200 GB SSD | up to 1,000 tx/s, validator-ready | 99.9% |
+| Node Max | $100/mo | 8 vCPU, 16 GB RAM, 400 GB NVMe | fastest sync, priority support | 99.9% |
+
+Every tier earns the same block reward — 5 ACRD per block produced — when the node is a validator. Faster tiers sync faster, handle more transactions and stay up more reliably, so they miss fewer turns and earn more consistently. Payment is arranged directly with the AccordChain team; no payment is collected on the website.
+
 ## Who can earn
 
 Accord is **permissioned Proof-of-Authority**: only addresses listed as validators in the genesis can produce blocks. Anyone can run a node, but only validators earn.
