@@ -1,0 +1,11 @@
+# Accord Mainnet — never publish these
+# Private keys: treasury, validators, ecosystem, community, reserve.
+# Anyone with these controls the money. NEVER commit, NEVER push.
+*.key
+data/
+data3/
+# Built binary (rebuild with: go build -o accord .)
+accord
+# Node runtime files
+*.log
+*.pid
