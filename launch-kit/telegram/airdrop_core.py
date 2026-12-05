@@ -49,16 +49,19 @@ PAID_PACKS = {
 }
 FREE_MAX_ACRD = 1_100  # base 100 + referrals 500 + high-reward 500
 
-# Reward tiers — "zyada reward wala plan" (higher-reward plan):
+# Reward tiers:
 # * Base claim (finish all 4 tasks): 100 testnet ACRD.
-# * Referral bonus: +50 ACRD for every friend you invite who registers
-#   AND claims (max 10 referrals = +500 ACRD).
+# * Referral bonus: +50 ACRD for EVERY friend you invite who registers
+#   AND claims — NO LIMIT, har referral par 50 milta rahega.
 # * High Reward tier: finish all tasks AND refer 5+ friends -> +500 ACRD
-#   bonus on top. Maximum one user can earn: 100 + 500 + 500 = 1,100 ACRD.
+#   bonus on top.
+# * Daily login: +10 testnet ACRD har din login karne par (/daily).
+# Task rewards max: 100 + 500 = 600 ACRD; referrals and daily login
+# have no cap.
 REFERRAL_BONUS_ACRD = 50
-REFERRAL_BONUS_MAX = 10
 HIGH_REWARD_MIN_REFERRALS = 5
 HIGH_REWARD_BONUS_ACRD = 500
+DAILY_LOGIN_ACRD = 10
 
 
 def is_valid_address(address: str) -> bool:
@@ -112,6 +115,14 @@ class AirdropStore:
                    tx_hash TEXT UNIQUE,
                    status TEXT NOT NULL DEFAULT 'pending',
                    created_at REAL NOT NULL
+               )"""
+        )
+        self.conn.execute(
+            """CREATE TABLE IF NOT EXISTS daily_logins (
+                   user_id INTEGER NOT NULL,
+                   day TEXT NOT NULL,
+                   created_at REAL NOT NULL,
+                   PRIMARY KEY (user_id, day)
                )"""
         )
         self.conn.commit()
@@ -209,13 +220,42 @@ class AirdropStore:
         return row["n"]
 
     def reward_for(self, user_id: int) -> float:
-        """Total testnet ACRD this user earns on claim, by tier."""
+        """Total testnet ACRD this user earns on claim, by tier.
+        Referrals are uncapped: +50 per claiming referral, no limit."""
         refs = self.referral_count(user_id)
-        bonus = min(refs, REFERRAL_BONUS_MAX) * REFERRAL_BONUS_ACRD
-        total = DEFAULT_AMOUNT_ACRD + bonus
+        total = DEFAULT_AMOUNT_ACRD + refs * REFERRAL_BONUS_ACRD
         if refs >= HIGH_REWARD_MIN_REFERRALS and not self.tasks_remaining(user_id):
             total += HIGH_REWARD_BONUS_ACRD
         return float(total)
+
+    # -- daily login ---------------------------------------------------------
+    def daily_login_done_today(self, user_id: int) -> bool:
+        today = date.today().isoformat()
+        row = self.conn.execute(
+            "SELECT 1 FROM daily_logins WHERE user_id = ? AND day = ?", (user_id, today)
+        ).fetchone()
+        return row is not None
+
+    def daily_login(self, user_id: int) -> tuple[bool, str]:
+        """+10 testnet ACRD for logging in once per calendar day.
+        Returns (ok, message). One login per day only."""
+        if not self.get_user(user_id):
+            return False, "Register your Accord address first with /airdrop."
+        if self.daily_login_done_today(user_id):
+            return False, "You already collected today's daily login reward — come back tomorrow for +10 ACRD."
+        self.conn.execute(
+            "INSERT INTO daily_logins (user_id, day, created_at) VALUES (?, ?, ?)",
+            (user_id, date.today().isoformat(), time.time()),
+        )
+        self.conn.commit()
+        return True, f"Daily login reward: +{DAILY_LOGIN_ACRD} testnet ACRD. Come back tomorrow for +10 more."
+
+    def daily_login_total(self, user_id: int) -> int:
+        """Total daily-login ACRD earned so far (10 per logged-in day)."""
+        row = self.conn.execute(
+            "SELECT COUNT(*) AS n FROM daily_logins WHERE user_id = ?", (user_id,)
+        ).fetchone()
+        return row["n"] * DAILY_LOGIN_ACRD
 
     # -- paid earn packs -----------------------------------------------------
     def start_paid_purchase(self, user_id: int, pack: str) -> tuple[bool, str, dict | None]:

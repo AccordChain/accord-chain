@@ -71,9 +71,10 @@ python3 test_airdrop.py
 | Tier | How to earn | Testnet ACRD |
 |---|---|---|
 | Base claim | Register address + finish all 4 tasks | 100 |
-| Referral bonus | +50 per friend you invite who claims (max 10) | up to +500 |
+| Referral bonus | +50 per friend you invite who claims — NO LIMIT, har referral par 50 | unlimited |
 | High Reward | All tasks done AND 5+ referrals claimed | +500 bonus |
-| **Maximum per user** | | **1,100** |
+| **Maximum per user (tasks)** | | **600 (100 base + 500 High Reward)** |
+| Daily login | +10 ACRD har din (`/daily`) | unlimited |
 
 ## Launch timeline — kab tak ban jayega?
 

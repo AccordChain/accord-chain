@@ -46,6 +46,7 @@ from telegram.ext import (
 
 from airdrop_core import (
     AirdropStore,
+    DAILY_LOGIN_ACRD,
     TASKS,
     get_balance,
     is_valid_address,
@@ -292,6 +293,29 @@ async def launch_cmd(update: Update, context: CallbackContext) -> None:
     )
 
 
+async def daily_cmd(update: Update, context: CallbackContext) -> None:
+    """Daily login: +10 testnet ACRD once per day, paid via the faucet."""
+    user_id = update.effective_user.id
+    user = store.get_user(user_id)
+    if not user or not user["address"]:
+        await update.message.reply_text("Register your Accord address first with /airdrop.")
+        return
+    if store.daily_login_done_today(user_id):
+        await update.message.reply_text("You already collected today's daily login reward — come back tomorrow for +10 ACRD.")
+        return
+    ok, tx_hash, msg = request_faucet(API_URL, user["address"], DAILY_LOGIN_ACRD)
+    if not ok:
+        await update.message.reply_text(f"⚠️ {msg}\nYour daily reward was not recorded — try again in a minute.")
+        return
+    ok, msg = store.daily_login(user_id)
+    total = store.daily_login_total(user_id)
+    await update.message.reply_text(
+        f"📅 *Daily login!* +{DAILY_LOGIN_ACRD} testnet ACRD → `{user['address']}`\n"
+        f"Tx: `{tx_hash}`\nDaily login total so far: {total} ACRD. Come back tomorrow for +10 more.",
+        parse_mode="Markdown",
+    )
+
+
 async def stats_cmd(update: Update, context: CallbackContext) -> None:
     if update.effective_user.id not in ADMIN_IDS:
         await update.message.reply_text("Admin only.")
@@ -328,6 +352,7 @@ def main() -> None:
     app.add_handler(CommandHandler("buy", buy_cmd))
     app.add_handler(CommandHandler("paid", paid_cmd))
     app.add_handler(CommandHandler("launch", launch_cmd))
+    app.add_handler(CommandHandler("daily", daily_cmd))
     app.add_handler(CommandHandler("status", status_cmd))
     app.add_handler(CommandHandler("stats", stats_cmd))
     app.add_handler(conv)

@@ -105,6 +105,30 @@ class TestStore(unittest.TestCase):
         self.assertFalse(ok)
         self.assertEqual(self.store.launch_allocation(111), 1_000)
 
+    def test_referral_uncapped_and_daily_login(self):
+        # 12 referrals: 12 x 50 = 600, uncapped (no 10-referral limit).
+        self.store.register_address(111, "alice", "accord1" + "a" * 32)
+        for task, _ in TASKS:
+            self.store.mark_task(111, task)
+        for i in range(12):
+            uid = 300 + i
+            self.store.register_address(uid, f"friend{i}", "accord1" + "c" * 30 + f"{i:02d}")
+            self.store.record_referral(111, uid)
+            for task, _ in TASKS:
+                self.store.mark_task(uid, task)
+            ok, _ = self.store.claim(uid)
+            self.assertTrue(ok)
+            self.store.record_claim_tx(uid, 100, f"txr{i}")
+        # 100 base + 12*50 referrals + 500 high-reward = 1,200.
+        self.assertEqual(self.store.reward_for(111), 100 + 600 + 500)
+        # Daily login: +10 once per day, second try same day refused.
+        ok, msg = self.store.daily_login(111)
+        self.assertTrue(ok)
+        self.assertIn("+10", msg)
+        ok, _ = self.store.daily_login(111)
+        self.assertFalse(ok)
+        self.assertEqual(self.store.daily_login_total(111), 10)
+
     def test_daily_cap(self):
         self.store.register_address(111, "alice", VALID)
         for task, _ in TASKS:
