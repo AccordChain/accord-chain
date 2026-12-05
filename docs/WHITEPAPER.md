@@ -169,7 +169,7 @@ the website**.
 
 ## 10. Telegram airdrop — free and paid
 
-The Telegram bot can go live **even before the coin launches**. Free airdrop: base claim 100 testnet ACRD, referral +50 per claiming friend (max 10), High Reward +500 bonus for all tasks + 5 referrals — **maximum 1,100 free ACRD per user**.
+The Telegram bot can go live **even before the coin launches**. Free airdrop: base claim 100 testnet ACRD, referral +50 per claiming friend — NO LIMIT, har referral par 50 milta rahega — High Reward +500 bonus for all tasks + 5 referrals, and daily login +10 ACRD har din (`/daily`). Task rewards max 600 ACRD; referrals and daily login have no cap.
 
 After the free max, further earning is **paid, from $5**: Starter $5 → 1,000 ACRD, Plus $10 → 2,500, Pro $25 → 7,500, Max $100 → 50,000. Payment buys a **mainnet launch allocation**, paid out at the coin launch. Payment safety: pay only in USDT (BEP-20) to the address the bot shows, keep the tx hash — no credit is given without a verified BSC transaction, and the bot never asks for a seed phrase or private key. Money collected goes into the **launch fund** (liquidity, listing, audit). If the coin does not launch within 90 days of payment, the user gets a full refund. The payment address is the team's MetaMask BEP-20 address, added at the end.
 
