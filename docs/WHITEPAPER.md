@@ -144,8 +144,9 @@ the website**.
 - Testnet: 23/23 end-to-end checks; invoice→pay→reconcile 3.9s in fast mode.
 - BSC token: `npx hardhat compile` OK, `npx hardhat test` **5/5 passed**,
   local deploy smoke test OK.
-- Telegram airdrop bot: **8/8 tests passed**; live claim of 100 testnet ACRD
-  verified earlier against the testnet node.
+- Telegram airdrop bot: **11/11 tests passed**; live claim of 100 testnet ACRD
+  verified earlier against the testnet node. Rewards: base 100, +50 per referral
+  (no cap), +10 daily login, paid earn packs from $5.
 - Wallet: Ed25519 signing verified byte-for-byte against Go; EVM address
   derivation verified against known vectors; live node end-to-end run
   confirmed transfers, invoice, pay, reconcile, payroll and expense in
