@@ -169,6 +169,15 @@ func writeJSON(w http.ResponseWriter, v interface{}) {
 }
 
 func (n *Node) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	// CORS: allow the public website and wallet (different origins)
+	// to read node status/balance. No credentials, read-only GETs.
+	w.Header().Set("Access-Control-Allow-Origin", "*")
+	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+	if r.Method == http.MethodOptions {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
 	path := r.URL.Path
 	switch {
 	case path == "/status" && r.Method == http.MethodGet:

@@ -110,7 +110,7 @@ curl -s http://127.0.0.1:8001/validate
 `/balance/{addr}`, `/account/{addr}`, `/invoices`, `/invoices/{id}`,
 `/tx/{hash}`, `/mempool`; `POST /tx` (signed transactions only).
 
-## Tests — verified on this machine, 2026-12-04
+## Tests — verified on this machine, 2026-12-04; block-reward test added 2026-12-05, now 9/9
 
 ```bash
 go test ./...
@@ -118,7 +118,7 @@ go test ./...
 #   TestAddressDerivation, TestSignVerifyAndTamper,
 #   TestInvoicePayReconcile, TestDoubleSpendAndOverspend,
 #   TestNonceReplay, TestPayrollAndExpense,
-#   TestChainValidationAndTamper, TestE2EFlow — 8/8 passed
+#   TestChainValidationAndTamper, TestE2EFlow, TestBlockReward — 9/9 passed
 #   E2E flow (signed invoice -> pay -> reconcile -> payroll,
 #   overspend rejected, chain validated) in 0.93s
 ```
