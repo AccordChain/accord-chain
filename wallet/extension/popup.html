@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Accord Wallet</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<header>
+  <img src="icons/icon48.png" alt="" class="logo">
+  <div class="head-text">
+    <h1>Accord Wallet</h1>
+    <p>ACRD &middot; accord-mainnet-1</p>
+  </div>
+  <span id="nodeDot" class="dot off" title="Node status"></span>
+</header>
+
+<div id="banner" class="banner demo hidden">DEMO MODE &mdash; in-browser simulation, not a real chain. No real ACRD moves.</div>
+
+<section class="card">
+  <label class="row-label" for="nodeUrl">Node URL</label>
+  <div class="row">
+    <input id="nodeUrl" type="text" spellcheck="false" placeholder="http://127.0.0.1:8001">
+    <button id="saveNode" class="btn small">Save</button>
+  </div>
+  <div id="nodeStatus" class="muted">Node not checked yet.</div>
+  <label class="check"><input type="checkbox" id="demoToggle"> Demo mode (no node needed)</label>
+</section>
+
+<section id="noWallet" class="card">
+  <h2>No wallet yet</h2>
+  <p class="muted">Create a fresh keypair in this browser, or import an existing Accord key.</p>
+  <div class="row">
+    <button id="createWallet" class="btn primary">Create wallet</button>
+  </div>
+  <label class="row-label" for="importInput">Import &mdash; paste 64-char seed hex or key-file JSON</label>
+  <textarea id="importInput" rows="3" spellcheck="false" placeholder='{"private_key_hex":"...","public_key_hex":"...","address":"accord1..."}'></textarea>
+  <div class="row">
+    <button id="importWallet" class="btn">Import wallet</button>
+  </div>
+</section>
+
+<section id="wallet" class="card hidden">
+  <div class="bal-row">
+    <div>
+      <div class="muted">Balance</div>
+      <div id="balance" class="balance">&mdash;</div>
+      <div id="nonceLine" class="muted small"></div>
+    </div>
+    <button id="refresh" class="btn small">Refresh</button>
+  </div>
+  <label class="row-label">Your address</label>
+  <div class="row">
+    <input id="address" type="text" readonly spellcheck="false">
+    <button id="copyAddress" class="btn small">Copy</button>
+  </div>
+  <label class="row-label">Public key</label>
+  <div class="row">
+    <input id="pubkey" type="text" readonly spellcheck="false">
+    <button id="copyPubkey" class="btn small">Copy</button>
+  </div>
+  <div class="row">
+    <button id="downloadKey" class="btn small">Download key file</button>
+    <button id="forgetWallet" class="btn small danger">Forget wallet</button>
+  </div>
+</section>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="send">Send</button>
+  <button class="tab" data-tab="invoice">Invoices</button>
+  <button class="tab" data-tab="activity">Activity</button>
+</nav>
+
+<section id="tab-send" class="card tabpane">
+  <h2>Send ACRD</h2>
+  <label class="row-label" for="toAddr">To (accord1&hellip; address)</label>
+  <input id="toAddr" type="text" spellcheck="false" placeholder="accord1...">
+  <div class="grid2">
+    <div>
+      <label class="row-label" for="amount">Amount (ACRD)</label>
+      <input id="amount" type="text" inputmode="decimal" placeholder="0.000000">
+    </div>
+    <div>
+      <label class="row-label" for="memo">Memo (optional)</label>
+      <input id="memo" type="text" placeholder="memo">
+    </div>
+  </div>
+  <p class="muted small">Fee is always 0 in mainnet v1. 1 ACRD = 1,000,000 base units.</p>
+  <button id="sendBtn" class="btn primary wide">Send ACRD</button>
+</section>
+
+<section id="tab-invoice" class="card tabpane hidden">
+  <h2>Create invoice</h2>
+  <label class="row-label" for="invPayer">Payer (accord1&hellip; address)</label>
+  <input id="invPayer" type="text" spellcheck="false" placeholder="accord1...">
+  <div class="grid2">
+    <div>
+      <label class="row-label" for="invAmount">Amount (ACRD)</label>
+      <input id="invAmount" type="text" inputmode="decimal" placeholder="0.000000">
+    </div>
+    <div>
+      <label class="row-label" for="invId">Invoice ID</label>
+      <input id="invId" type="text" placeholder="INV-1001">
+    </div>
+  </div>
+  <label class="row-label" for="invDesc">Description</label>
+  <input id="invDesc" type="text" placeholder="Q4 audit services">
+  <button id="createInvBtn" class="btn primary wide">Create invoice</button>
+
+  <h2>Pay invoice</h2>
+  <div class="grid2">
+    <div>
+      <label class="row-label" for="payInvId">Invoice ID</label>
+      <input id="payInvId" type="text" placeholder="INV-1001">
+    </div>
+    <div>
+      <label class="row-label" for="payInvAmount">Amount (ACRD)</label>
+      <input id="payInvAmount" type="text" inputmode="decimal" placeholder="0.000000">
+    </div>
+  </div>
+  <button id="payInvBtn" class="btn wide">Pay invoice</button>
+
+  <h2>Reconcile</h2>
+  <label class="row-label" for="recInvId">Invoice ID (leave empty to reconcile all paid invoices)</label>
+  <input id="recInvId" type="text" placeholder="INV-1001 (optional)">
+  <button id="recBtn" class="btn wide">Reconcile</button>
+
+  <h2>Payroll batch</h2>
+  <label class="row-label" for="payrollId">Batch ID</label>
+  <input id="payrollId" type="text" placeholder="PAY-2026-12-01">
+  <label class="row-label" for="payrollList">Recipients &mdash; one per line, address:amount</label>
+  <textarea id="payrollList" rows="2" spellcheck="false" placeholder="accord1...:1500&#10;accord1...:2300.5"></textarea>
+  <button id="payrollBtn" class="btn wide">Send payroll batch</button>
+</section>
+
+<section id="tab-activity" class="card tabpane hidden">
+  <h2>Activity</h2>
+  <div id="activityList" class="muted">No transactions yet.</div>
+  <button id="clearActivity" class="btn small">Clear history</button>
+</section>
+
+<div id="status" class="status"></div>
+
+<footer class="muted small">
+  Keys are generated and stored only in this browser (chrome.storage.local).
+  They are never sent anywhere &mdash; only signed transactions go to your node.
+  Accord mainnet v1 &middot; not audited yet &middot; test before real use.
+</footer>
+
+<script src="ed25519.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>
