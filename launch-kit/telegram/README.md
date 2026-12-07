@@ -21,7 +21,7 @@
 3. Follow @AccordChain on X and give your handle
 4. Repost the pinned launch post on X
 
-**Anti-sybil (enforced in `airdrop_core.py`, SQLite `airdrop.db`):** 1 claim per Telegram user, 1 claim per Accord address, daily cap (default 500/day, `AIRDROP_DAILY_CAP`).
+**Anti-sybil (enforced in `airdrop_core.py`, SQLite `airdrop.db`):** 1 claim per Telegram user, 1 claim per Accord address, global daily faucet cap (default 500/day total claims, `AIRDROP_DAILY_CAP`).
 
 **Honest verification limits — read this before you promise anything:**
 - Channel / group joins are verified automatically via `get_chat_member` **only** when `TELEGRAM_CHANNEL_ID` / `TELEGRAM_GROUP_ID` are set. Until then the bot records self-confirmation and you should spot-check manually.
@@ -57,8 +57,10 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 ```bash
 cd ~/workspace/accord-community/telegram
 python3 test_airdrop.py
-# Expected: 8 tests, all OK — address validation, duplicate-address block,
-# tasks gating the claim, one-claim-only, daily cap, faucet parsing, faucet-down handling.
+# Expected: 11 tests, all OK — address validation, duplicate-address block,
+# tasks gating the claim, one-claim-only, global daily faucet cap (500/day total),
+# referral bonus + high-reward tier, uncapped referrals + daily login,
+# paid packs, stats, faucet parsing, faucet-down handling.
 ```
 
 ### Step 3 — live smoke test (with your token + node running)
@@ -78,7 +80,7 @@ python3 test_airdrop.py
 
 ## Launch timeline — kab tak ban jayega?
 
-The bot code is **already built and tested (9/9 tests pass)**. It goes live the moment David does the 2-minute step only he can do: open Telegram → @BotFather → `/newbot` → name it "Accord Airdrop Bot" → copy the token into `telegram/.env` as `TELEGRAM_BOT_TOKEN` → run `python3 airdrop_bot.py` with the testnet node running. No code left to write — bot live same day the token arrives.
+The bot code is **already built and tested (11/11 tests pass)**. It goes live the moment David does the 2-minute step only he can do: open Telegram → @BotFather → `/newbot` → name it "Accord Airdrop Bot" → copy the token into `telegram/.env` as `TELEGRAM_BOT_TOKEN` → run `python3 airdrop_bot.py` with the testnet node running. No code left to write — bot live same day the token arrives.
 
 4. Expected: `🎉 Airdrop sent! 100 testnet ACRD`, with a tx hash. Check it: `/status`, or `GET http://127.0.0.1:8001/balance/<address>`.
 5. Run `/airdrop` + `/claim` again — it must refuse ("already claimed").

@@ -23,7 +23,7 @@ Task verification — honest limits, stated in the bot and README:
   so the bot records the X handle the user gives and flags it
   "pending manual review". Do not claim otherwise to users.
 * Anti-sybil: 1 claim per Telegram user, 1 claim per Accord address,
-  daily cap, all enforced in airdrop_core.py (SQLite).
+  global daily faucet cap (500/day total claims), all enforced in airdrop_core.py (SQLite).
 """
 from __future__ import annotations
 

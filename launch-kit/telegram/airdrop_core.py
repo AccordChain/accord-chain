@@ -47,7 +47,7 @@ PAID_PACKS = {
     "pro": {"usd": 25, "acrd": 7_500, "label": "Pro — $25 → 7,500 ACRD launch allocation"},
     "max": {"usd": 100, "acrd": 50_000, "label": "Max — $100 → 50,000 ACRD launch allocation"},
 }
-FREE_MAX_ACRD = 1_100  # base 100 + referrals 500 + high-reward 500
+FREE_MAX_ACRD = 1_100  # paid-pack threshold: base 100 + high-reward 500 + up to 500 referral in the original tier; referrals are now uncapped, so reward_for() can exceed this (see test_referral_uncapped_and_daily_login: 1,200).
 
 # Reward tiers:
 # * Base claim (finish all 4 tasks): 100 testnet ACRD.
