@@ -646,7 +646,8 @@ function goJsonStr(s){
 }
 /* Build the exact signing payload the Go node re-computes:
    field order type, from, to?, amount?, invoice_id?, memo?, recipients?,
-   nonce, fee, public_key — empties omitted, signature/hash excluded. */
+   nonce, fee, public_key, chain_id? — empties omitted, signature/hash excluded.
+   chain_id is required since mainnet v1.2: the node rejects any tx without it. */
 function buildPayload(tx){
   const parts=[];
   parts.push('"type":'+goJsonStr(tx.type));
@@ -662,11 +663,13 @@ function buildPayload(tx){
   parts.push('"nonce":'+String(tx.nonce));
   parts.push('"fee":0');
   parts.push('"public_key":'+goJsonStr(tx.public_key));
+  if(tx.chain_id)parts.push('"chain_id":'+goJsonStr(tx.chain_id));
   return '{'+parts.join(',')+'}';
 }
 function signTx(wallet,tx){
   tx.from=wallet.address;
   tx.public_key=wallet.pubHex;
+  tx.chain_id=nodeChainId;
   const payload=buildPayload(tx);
   const payloadBytes=utf8Bytes(payload);
   tx.hash=bytesToHex(sha256(payloadBytes));
@@ -706,6 +709,7 @@ function fmtACRD(base){
 const $=function(id){return document.getElementById(id);};
 let wallet=null;            // {seed:Uint8Array, pubHex, address}
 let nodeBase='http://127.0.0.1:8001';
+let nodeChainId='accord-mainnet-1'; // v1.2: binds signatures to this chain; refreshed from /status
 let nodeOnline=false;
 let demo=null;              // demo ledger state, or null
 const activity=[];          // session activity entries
@@ -850,6 +854,7 @@ async function checkNode(){
     const s=await res.json();
     nodeOnline=true;
     $('nodeStatus').textContent='Connected';
+    nodeChainId=s.chain_id||'accord-mainnet-1';
     $('nodeChain').textContent=s.chain_id||'–';
     $('nodeHeight').textContent=(s.height!=null?s.height:'–');
     $('nodeVals').textContent=(s.validators!=null?s.validators:'–');
@@ -929,6 +934,7 @@ $('exitDemoBtn').addEventListener('click',exitDemo);
 
 function demoValidate(tx){
   const st=demo,from=tx.from;
+  if(tx.chain_id&&tx.chain_id!=='accord-mainnet-1')throw new Error('Wrong chain: '+tx.chain_id+' (demo simulates accord-mainnet-1)');
   if((st.nonces[from]||0)!==tx.nonce)throw new Error('Bad nonce: got '+tx.nonce+', want '+(st.nonces[from]||0));
   const bal=st.balances[from]||0;
   switch(tx.type){
