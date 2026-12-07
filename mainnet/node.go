@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -17,14 +18,18 @@ import (
 )
 
 type Node struct {
-	Chain      *Chain
-	DataDir    string
-	Host       string // bind address; "127.0.0.1" = local only (default), "0.0.0.0" = public
-	Port       int
-	Peers      []string
-	BlockTime  time.Duration
-	Priv       ed25519.PrivateKey
-	Address    string
+	Chain     *Chain
+	DataDir   string
+	Host      string // bind address; "127.0.0.1" = local only (default), "0.0.0.0" = public
+	Port      int
+	Peers     []string
+	BlockTime time.Duration
+	Priv      ed25519.PrivateKey
+	Address   string
+	// APIToken, when set (env ACCORD_API_TOKEN), is required as the
+	// X-API-Key header on POST /tx (v1.2 audit fix). GET endpoints
+	// (status, balance, validate) stay open so clients can verify.
+	APIToken   string
 	mu         sync.Mutex
 	httpClient *http.Client
 	stop       chan struct{}
@@ -42,6 +47,7 @@ func NewNode(dataDir string, port int, peers []string, blockTime time.Duration, 
 	return &Node{
 		Chain: c, DataDir: dataDir, Host: "127.0.0.1", Port: port, Peers: peers,
 		BlockTime: blockTime, Priv: priv, Address: addr,
+		APIToken:   os.Getenv("ACCORD_API_TOKEN"),
 		httpClient: &http.Client{Timeout: 5 * time.Second},
 		stop:       make(chan struct{}),
 	}, nil
@@ -187,7 +193,7 @@ func (n *Node) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			"chain_id": n.Chain.Genesis.ChainID, "height": n.Chain.Height(),
 			"validators": len(n.Chain.Validators), "mempool": len(n.Chain.Mempool),
 			"block_time_seconds": n.BlockTime.Seconds(), "validator": n.Address,
-			"block_reward_acrd": n.Chain.BlockReward / UnitPerACRD,
+			"block_reward_acrd":   n.Chain.BlockReward / UnitPerACRD,
 			"rewards_earned_acrd": n.Chain.State.Rewards[n.Address] / UnitPerACRD,
 		})
 	case path == "/height" && r.Method == http.MethodGet:
@@ -278,6 +284,10 @@ func (n *Node) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		defer n.mu.Unlock()
 		writeJSON(w, n.Chain.Mempool)
 	case path == "/tx" && r.Method == http.MethodPost:
+		if n.APIToken != "" && r.Header.Get("X-API-Key") != n.APIToken {
+			http.Error(w, "missing or wrong X-API-Key", http.StatusUnauthorized)
+			return
+		}
 		body, err := io.ReadAll(r.Body)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)

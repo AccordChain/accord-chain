@@ -46,8 +46,12 @@ type Tx struct {
 	Nonce      uint64      `json:"nonce"`
 	Fee        uint64      `json:"fee"`
 	PublicKey  string      `json:"public_key"`
-	Signature  string      `json:"signature,omitempty"`
-	Hash       string      `json:"hash,omitempty"`
+	// ChainID binds the signature to one chain (v1.2 audit fix): a tx
+	// signed for accord-mainnet-1 cannot be replayed on the testnet
+	// or any other Accord chain. It is part of the signed payload.
+	ChainID   string `json:"chain_id,omitempty"`
+	Signature string `json:"signature,omitempty"`
+	Hash      string `json:"hash,omitempty"`
 }
 
 // signingPayload returns the canonical bytes that are signed / hashed.
@@ -90,6 +94,9 @@ func (t *Tx) Verify() error {
 	}
 	if t.Fee != 0 {
 		return fmt.Errorf("fee must be 0 in mainnet v1")
+	}
+	if t.ChainID == "" {
+		return fmt.Errorf("chain_id is required (v1.2): tx must be signed for one chain")
 	}
 	payload, err := t.signingPayload()
 	if err != nil {

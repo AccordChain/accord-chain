@@ -260,7 +260,15 @@ func httpPostJSON(node, path string, body interface{}) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	resp, err := http.Post(strings.TrimRight(node, "/")+path, "application/json", bytes.NewReader(b))
+	req, err := http.NewRequest(http.MethodPost, strings.TrimRight(node, "/")+path, bytes.NewReader(b))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	if tok := os.Getenv("ACCORD_API_TOKEN"); tok != "" {
+		req.Header.Set("X-API-Key", tok)
+	}
+	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -287,7 +295,20 @@ func getNonceAndKey(node, keyPath string) (uint64, ed25519.PrivateKey, ed25519.P
 }
 
 // submitSigned signs tx, posts it, and waits for confirmation.
+// It fetches the node's chain_id first and binds the signature to
+// it (v1.2: cross-chain replay protection), and sends the API token
+// (env ACCORD_API_TOKEN) when the node requires one.
 func submitSigned(node string, t *Tx, priv ed25519.PrivateKey, pub ed25519.PublicKey) error {
+	var status struct {
+		ChainID string `json:"chain_id"`
+	}
+	if err := httpGetJSON(node, "/status", &status); err != nil {
+		return fmt.Errorf("cannot read node chain_id: %w", err)
+	}
+	if status.ChainID == "" {
+		return fmt.Errorf("node returned no chain_id")
+	}
+	t.ChainID = status.ChainID
 	t.PublicKey = fmt.Sprintf("%x", []byte(pub))
 	if err := t.Sign(priv); err != nil {
 		return err

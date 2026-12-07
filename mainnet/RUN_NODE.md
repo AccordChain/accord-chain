@@ -67,3 +67,7 @@ For a public node that earns 24/7, use a free Oracle Always Free VPS (see `PUBLI
 - ACRD has **no price, no listing and no liquidity** yet — earned ACRD cannot be sold for money today. Rewards are real on-chain balances; their money value is zero until a listing and liquidity exist.
 - The chain is **not audited yet** — do not put real company money on it.
 - Validator onboarding is manual in v1.1 (genesis update). Automatic staking/delegation is not built yet.
+
+## Optional: protect POST /tx with an API token
+
+Start the node with `ACCORD_API_TOKEN=<secret> ./accord node ...`. Then only requests with header `X-API-Key: <secret>` can submit transactions. The CLI reads the same env var automatically. Keep the token secret; GET endpoints stay open so clients can check node status.

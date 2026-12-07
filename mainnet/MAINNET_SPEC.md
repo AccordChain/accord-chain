@@ -260,3 +260,9 @@ own keys offline and submit only public keys.
 - If the reserve is empty, the block is still valid and pays 0.
 - Earnings are tracked in state (`rewards` per validator) and reproduced on replay, so every node agrees on them. `/status` reports `block_reward_acrd` and `rewards_earned_acrd`.
 - Only genesis-listed validators can produce blocks (permissioned PoA). See RUN_NODE.md for how to run a node and earn.
+
+## v1.2 audit fixes (Dec 2026)
+
+- Every signed tx carries `chain_id` in its signed payload; txs signed for another chain are rejected (cross-chain replay protection). Old txs without `chain_id` are rejected.
+- Mempool spam caps: 1,000 pending txs total, 10 per sender.
+- Optional RPC auth: set `ACCORD_API_TOKEN` on the node; then `POST /tx` requires the `X-API-Key` header. `GET /status`, `/balance`, `/validate` stay open.

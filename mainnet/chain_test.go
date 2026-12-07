@@ -55,8 +55,60 @@ func stringToHex(pub ed25519.PublicKey) string {
 func signTx(t *testing.T, tx *Tx, priv ed25519.PrivateKey, pub ed25519.PublicKey) {
 	t.Helper()
 	tx.PublicKey = stringToHex(pub)
+	tx.ChainID = "accord-mainnet-1"
 	if err := tx.Sign(priv); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestCrossChainReplay(t *testing.T) {
+	g, keys, addrs := testGenesis(t)
+	c := NewChain(g)
+	priv := keys["treasury"]
+	pub := priv.Public().(ed25519.PublicKey)
+	// Tx signed for a DIFFERENT chain must be rejected.
+	bad := &Tx{Type: TxPayment, From: addrs["treasury"], To: addrs["v1"], Amount: 1000, Nonce: 0, ChainID: "accord-testnet-1"}
+	bad.PublicKey = stringToHex(pub)
+	if err := bad.Sign(priv); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.AddTx(bad); err == nil {
+		t.Fatalf("cross-chain tx accepted")
+	}
+	// Tx with no chain_id at all must fail verification.
+	empty := &Tx{Type: TxPayment, From: addrs["treasury"], To: addrs["v1"], Amount: 1000, Nonce: 0}
+	empty.PublicKey = stringToHex(pub)
+	if err := empty.Sign(priv); err != nil {
+		t.Fatal(err)
+	}
+	if err := empty.Verify(); err == nil {
+		t.Fatalf("tx without chain_id accepted")
+	}
+	// Correct chain is accepted.
+	good := &Tx{Type: TxPayment, From: addrs["treasury"], To: addrs["v1"], Amount: 1000, Nonce: 0}
+	signTx(t, good, priv, pub)
+	if err := c.AddTx(good); err != nil {
+		t.Fatalf("same-chain tx rejected: %v", err)
+	}
+}
+
+func TestMempoolSpamLimits(t *testing.T) {
+	g, keys, addrs := testGenesis(t)
+	c := NewChain(g)
+	priv := keys["treasury"]
+	pub := priv.Public().(ed25519.PublicKey)
+	// 10 pending txs from one sender are allowed; the 11th is not.
+	for i := 0; i < 10; i++ {
+		tx := &Tx{Type: TxPayment, From: addrs["treasury"], To: addrs["v1"], Amount: 1, Nonce: uint64(i)}
+		signTx(t, tx, priv, pub)
+		if err := c.AddTx(tx); err != nil {
+			t.Fatalf("pending tx %d rejected: %v", i, err)
+		}
+	}
+	tx := &Tx{Type: TxPayment, From: addrs["treasury"], To: addrs["v1"], Amount: 1, Nonce: 10}
+	signTx(t, tx, priv, pub)
+	if err := c.AddTx(tx); err == nil {
+		t.Fatalf("11th pending tx from same sender accepted (spam limit not enforced)")
 	}
 }
 

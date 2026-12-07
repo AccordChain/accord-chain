@@ -232,12 +232,34 @@ func NewChain(g *Genesis) *Chain {
 
 func (c *Chain) Height() uint64 { return uint64(len(c.Blocks) - 1) }
 
+// Spam limits (v1.2 audit fix): with fee 0, anyone could flood the
+// mempool for free. Cap total pending txs and per-sender pending txs.
+const (
+	MaxMempoolTxs       = 1000
+	MaxPendingPerSender = 10
+)
+
 // AddTx validates a signed tx and adds it to the mempool, checking
 // against pending txs from the same sender so two txs that together
 // overspend cannot both enter a block.
 func (c *Chain) AddTx(t *Tx) error {
 	if err := t.Verify(); err != nil {
 		return err
+	}
+	if t.ChainID != c.Genesis.ChainID {
+		return fmt.Errorf("tx chain_id %q does not match this chain %q (cross-chain replay rejected)", t.ChainID, c.Genesis.ChainID)
+	}
+	if len(c.Mempool) >= MaxMempoolTxs {
+		return fmt.Errorf("mempool full (%d txs), try again later", MaxMempoolTxs)
+	}
+	pendingFrom := 0
+	for _, p := range c.Mempool {
+		if p.From == t.From {
+			pendingFrom++
+		}
+	}
+	if pendingFrom >= MaxPendingPerSender {
+		return fmt.Errorf("too many pending txs from %s (%d max)", t.From, MaxPendingPerSender)
 	}
 	if c.txHashes[t.Hash] {
 		return fmt.Errorf("tx %s already known", t.Hash)
@@ -312,6 +334,9 @@ func (c *Chain) ApplyBlock(b *Block) error {
 	for _, t := range b.Txs {
 		if err := t.Verify(); err != nil {
 			return fmt.Errorf("block %d tx %s: %w", b.Index, t.Hash, err)
+		}
+		if t.ChainID != c.Genesis.ChainID {
+			return fmt.Errorf("block %d tx %s: chain_id %q does not match this chain", b.Index, t.Hash, t.ChainID)
 		}
 	}
 	next := c.State.Clone()

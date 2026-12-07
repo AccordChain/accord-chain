@@ -110,6 +110,7 @@ func TestE2EFlow(t *testing.T) {
 	submit := func(tx *Tx, priv ed25519.PrivateKey, pub ed25519.PublicKey) {
 		t.Helper()
 		tx.PublicKey = fmt.Sprintf("%x", []byte(pub))
+		tx.ChainID = "accord-mainnet-1"
 		if err := tx.Sign(priv); err != nil {
 			t.Fatal(err)
 		}
@@ -176,7 +177,7 @@ func TestE2EFlow(t *testing.T) {
 		t.Fatalf("emp2 balance %d, want %d", got, 4_500*UnitPerACRD)
 	}
 	// 6. Overspend must be rejected by the node (emp1 has only 5,000 ACRD).
-	over := &Tx{Type: TxPayment, From: emp1Addr, To: emp2Addr, Amount: 999_000_000 * UnitPerACRD, Nonce: nonceOf(emp1Addr)}
+	over := &Tx{Type: TxPayment, From: emp1Addr, To: emp2Addr, Amount: 999_000_000 * UnitPerACRD, Nonce: nonceOf(emp1Addr), ChainID: "accord-mainnet-1"}
 	over.PublicKey = fmt.Sprintf("%x", []byte(emp1Pub))
 	if err := over.Sign(emp1Priv); err != nil {
 		t.Fatal(err)
