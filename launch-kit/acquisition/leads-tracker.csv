@@ -1,0 +1,3 @@
+company,contact_name,role,company_size_usd,source,first_contact_date,last_contact_date,status,next_step,notes
+Example Corp,Example CFO,CFO,$1B-$10B,LinkedIn,2026-12-03,2026-12-03,contacted,Follow up in 5 working days,EXAMPLE ROW — delete before use. Status: new / contacted / demo booked / demo done / pilot / won / lost / no reply
+,,,,,,,,,"Status values: new, contacted, demo booked, demo done, pilot, won, lost, no reply"
