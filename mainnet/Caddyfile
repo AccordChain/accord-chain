@@ -1,0 +1,10 @@
+# Accord Chain node — TLS reverse proxy (Caddy, free automatic HTTPS).
+# 1. Point your domain's DNS at the VPS public IP.
+# 2. Replace node.accordchain.example with your real domain below.
+# 3. sudo cp Caddyfile /etc/caddy/Caddyfile && sudo systemctl reload caddy
+# The node itself stays on localhost:8001; only 80/443 are public.
+# POST /tx is protected by the node's ACCORD_API_TOKEN (see PRODUCTION.md).
+
+node.accordchain.example {
+	reverse_proxy 127.0.0.1:8001
+}

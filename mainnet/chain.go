@@ -237,6 +237,10 @@ func (c *Chain) Height() uint64 { return uint64(len(c.Blocks) - 1) }
 const (
 	MaxMempoolTxs       = 1000
 	MaxPendingPerSender = 10
+	// MaxBlockTxs (v1.3 production): a block may carry at most this
+	// many txs, so a malicious validator cannot push a giant block
+	// that stalls sync. Enforced in ProduceBlock and ApplyBlock.
+	MaxBlockTxs = 500
 )
 
 // AddTx validates a signed tx and adds it to the mempool, checking
@@ -294,10 +298,15 @@ func (c *Chain) ProduceBlock(priv ed25519.PrivateKey, validatorAddr string) (*Bl
 		return nil, fmt.Errorf("not this validator's turn: want %s", want)
 	}
 	// Take txs that still validate against current state, in order.
+	// At most MaxBlockTxs per block (v1.3 production cap).
 	var included []*Tx
 	sim := c.State.Clone()
 	var remaining []*Tx
 	for _, t := range c.Mempool {
+		if len(included) >= MaxBlockTxs {
+			remaining = append(remaining, t)
+			continue
+		}
 		if err := sim.ApplyTx(t); err == nil {
 			included = append(included, t)
 		} else {
@@ -324,6 +333,9 @@ func (c *Chain) ProduceBlock(priv ed25519.PrivateKey, validatorAddr string) (*Bl
 
 // ApplyBlock validates a block and applies it to state.
 func (c *Chain) ApplyBlock(b *Block) error {
+	if len(b.Txs) > MaxBlockTxs {
+		return fmt.Errorf("block %d has %d txs, max %d", b.Index, len(b.Txs), MaxBlockTxs)
+	}
 	var prev *Block
 	if len(c.Blocks) > 0 {
 		prev = c.Blocks[len(c.Blocks)-1]

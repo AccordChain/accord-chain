@@ -5,6 +5,7 @@ package main
 // Standard library only. No faucet endpoint — mainnet has none.
 
 import (
+	"context"
 	"crypto/ed25519"
 	"encoding/json"
 	"fmt"
@@ -30,6 +31,7 @@ type Node struct {
 	// X-API-Key header on POST /tx (v1.2 audit fix). GET endpoints
 	// (status, balance, validate) stay open so clients can verify.
 	APIToken   string
+	srv        *http.Server
 	mu         sync.Mutex
 	httpClient *http.Client
 	stop       chan struct{}
@@ -288,6 +290,9 @@ func (n *Node) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "missing or wrong X-API-Key", http.StatusUnauthorized)
 			return
 		}
+		// v1.3 production: cap request bodies so a huge POST cannot
+		// exhaust node memory.
+		r.Body = http.MaxBytesReader(w, r.Body, 1<<20) // 1 MB
 		body, err := io.ReadAll(r.Body)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
@@ -317,6 +322,17 @@ func (n *Node) Serve() error {
 	if host == "" {
 		host = "127.0.0.1"
 	}
-	srv := &http.Server{Addr: fmt.Sprintf("%s:%d", host, n.Port), Handler: n}
-	return srv.ListenAndServe()
+	n.srv = &http.Server{Addr: fmt.Sprintf("%s:%d", host, n.Port), Handler: n}
+	return n.srv.ListenAndServe()
+}
+
+// Shutdown stops block production and the HTTP server gracefully
+// (v1.3 production): in-flight requests finish, state is already
+// persisted per block, so no data is lost on restart.
+func (n *Node) Shutdown(ctx context.Context) error {
+	n.Stop()
+	if n.srv != nil {
+		return n.srv.Shutdown(ctx)
+	}
+	return nil
 }

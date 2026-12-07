@@ -3,6 +3,7 @@ package main
 import (
 	"crypto/ed25519"
 	"testing"
+	"time"
 )
 
 func testGenesis(t *testing.T) (*Genesis, map[string]ed25519.PrivateKey, map[string]string) {
@@ -89,6 +90,28 @@ func TestCrossChainReplay(t *testing.T) {
 	signTx(t, good, priv, pub)
 	if err := c.AddTx(good); err != nil {
 		t.Fatalf("same-chain tx rejected: %v", err)
+	}
+}
+
+func TestBlockTxCap(t *testing.T) {
+	g, keys, addrs := testGenesis(t)
+	c := NewChain(g)
+	priv := keys["treasury"]
+	pub := priv.Public().(ed25519.PublicKey)
+	// Consensus rule: a block with more than MaxBlockTxs txs is
+	// rejected by ApplyBlock, even if the txs themselves are valid.
+	good := &Tx{Type: TxPayment, From: addrs["treasury"], To: addrs["v1"], Amount: 1, Nonce: 0}
+	signTx(t, good, priv, pub)
+	var txs []*Tx
+	for i := 0; i < MaxBlockTxs+1; i++ {
+		txs = append(txs, good)
+	}
+	b := &Block{Index: 1, Timestamp: time.Now().UnixNano(), PrevHash: c.Blocks[0].Hash, Validator: addrs["v1"], Txs: txs}
+	if err := b.SignBlock(keys["v1"]); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.ApplyBlock(b); err == nil {
+		t.Fatalf("oversized block accepted")
 	}
 }
 

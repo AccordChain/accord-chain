@@ -15,6 +15,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"crypto/ed25519"
 	"encoding/json"
 	"flag"
@@ -22,9 +23,11 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -237,7 +240,25 @@ func cmdNode(args []string) error {
 	}
 	n.Host = *host
 	fmt.Printf("Accord node %s listening on %s:%d (validator %s, block time %.1fs)\n", n.Chain.Genesis.ChainID, *host, *port, addr, bt.Seconds())
-	return n.Serve()
+	// v1.3 production: graceful shutdown on Ctrl-C / SIGTERM so the
+	// node stops cleanly instead of being killed mid-write.
+	errCh := make(chan error, 1)
+	go func() { errCh <- n.Serve() }()
+	sigCh := make(chan os.Signal, 1)
+	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
+	select {
+	case err := <-errCh:
+		return err
+	case sig := <-sigCh:
+		fmt.Printf("received %s, shutting down...\n", sig)
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := n.Shutdown(ctx); err != nil {
+			return err
+		}
+		fmt.Println("node stopped cleanly")
+		return nil
+	}
 }
 
 // --- HTTP helpers ---

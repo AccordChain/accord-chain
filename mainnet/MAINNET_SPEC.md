@@ -261,8 +261,18 @@ own keys offline and submit only public keys.
 - Earnings are tracked in state (`rewards` per validator) and reproduced on replay, so every node agrees on them. `/status` reports `block_reward_acrd` and `rewards_earned_acrd`.
 - Only genesis-listed validators can produce blocks (permissioned PoA). See RUN_NODE.md for how to run a node and earn.
 
-## v1.2 audit fixes (Dec 2026)
+## v1.3 production hardening (Dec 2026)
 
-- Every signed tx carries `chain_id` in its signed payload; txs signed for another chain are rejected (cross-chain replay protection). Old txs without `chain_id` are rejected.
-- Mempool spam caps: 1,000 pending txs total, 10 per sender.
-- Optional RPC auth: set `ACCORD_API_TOKEN` on the node; then `POST /tx` requires the `X-API-Key` header. `GET /status`, `/balance`, `/validate` stay open.
+- Block size cap: 500 txs/block, enforced as a consensus rule in
+  ProduceBlock and ApplyBlock (oversized blocks rejected).
+- POST /tx request body capped at 1 MB.
+- Graceful shutdown: SIGINT/SIGTERM stops block production and the
+  HTTP server cleanly; state is persisted per block, restart replays
+  and validates.
+- Block production: a block is produced 1s after pending txs arrive;
+  when idle, an empty block is produced every 30s (saves disk).
+- Production runbook: PRODUCTION.md — fresh genesis procedure, systemd,
+  TLS via Caddy (free), backups (`scripts/backup-chain.sh`), monitoring
+  (`scripts/monitor-node.sh`), validator-add procedure, incident response.
+- Still external (not done by code): independent security audit,
+  multi-organisation validator set, exchange listing, privacy design.
